@@ -8,7 +8,8 @@
             [prophet.store.node :as store]
             [prophet.provenance :as prov]
             [prophet.index.db :as db]
-            [prophet.index.embed :as embed]))
+            [prophet.index.embed :as embed]
+            [prophet.index.rerank :as rerank]))
 
 (def ^:dynamic *db-path* "kb.db")
 
@@ -130,6 +131,29 @@
                                (str/join "," (repeat (count missing) "?")) ")")
                    missing)))))
 
+(defn- rerank-candidates
+  "Rerank candidate maps for `ids` (preserving id order): title + indexed body
+   (state + observations), the deterministic basis `rerank/rerank-text` scores on."
+  [conn ids]
+  (let [rows  (apply q conn (str "select n.id as id, n.title as title, f.body as body
+                                  from nodes n join nodes_fts f on f.node_id = n.id
+                                  where n.id in ("
+                                 (str/join "," (repeat (count ids) "?")) ")")
+                     ids)
+        by-id (into {} (map (juxt :id identity)) rows)]
+    (mapv (fn [id] (let [r (by-id id)] {:id id :title (:title r) :body (:body r)})) ids)))
+
+(defn- rerank-top
+  "Final top-`limit` ids from the fusion-ranked `fused-ids`. Inert reranker ⇒ the
+   fusion head, byte-identical to the un-reranked path. Configured ⇒ pull a deeper
+   pool, let the cross-encoder reorder it, then truncate to `limit`."
+  [conn query fused-ids limit]
+  (if (rerank/active?)
+    (let [pool  (max (rerank/pool-size) limit)
+          cands (rerank-candidates conn (vec (take pool fused-ids)))]
+      (->> (rerank/rerank query cands) (take limit) (mapv :id)))
+    (vec (take limit fused-ids))))
+
 (defn- provenance-for
   "{id [{:source :ref :source_url} ...]} for `ids`, from the provenance table.
    `:source_url` is DERIVED from the ref at query time (nil for unmappable refs)."
@@ -171,7 +195,8 @@
                            {:w *w-title* :ids (or title-ids [])}
                            {:w *w-fts*   :ids (mapv :node_id fts-rows)}
                            {:w *w-vec*   :ids (or vec-ids [])}])
-           top-ids   (->> fused (sort-by (fn [[id s]] [(- s) id])) (take limit) (mapv key))
+           fused-ids (->> fused (sort-by (fn [[id s]] [(- s) id])) (mapv key))
+           top-ids   (rerank-top conn query fused-ids limit)
            meta      (node-meta conn top-ids fts-rows)
            prov      (provenance-for conn top-ids)]
        (mapv (fn [id]

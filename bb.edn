@@ -70,6 +70,10 @@
   {:doc "Retrieval regression gate: scorecard vs committed mode-aware floors; exits non-zero on breach"
    :task (p/shell "clojure" "-M:run" "eval-gate")}
 
+  eval:rerank-ab
+  {:doc "Rerank A/B outcome gate: gold set OFF vs ON on the same index (needs SLAYER_RERANK_URL); ΔMRR + latency scorecard"
+   :task (p/shell "clojure" "-M:run" "eval-rerank-ab")}
+
   telemetry:gaps
   {:doc "Distill candidate gold-set queries from the telemetry log (needs PROPHET_TELEMETRY_PATH) -> EDN"
    :task (p/shell "clojure" "-M:run" "telemetry-gaps")}

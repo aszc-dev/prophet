@@ -13,6 +13,7 @@
             [prophet.web.build :as web]
             [prophet.eval.fidelity :as fidelity]
             [prophet.eval.retrieval :as retrieval]
+            [prophet.eval.rerank-ab :as rerank-ab]
             [prophet.mcp.telemetry :as tel]
             [prophet.mcp.telemetry.store :as tel-store]
             [prophet.store.node :as store]
@@ -61,6 +62,11 @@
 (defn- eval-gate [_]
   (binding [query/*db-path* db-path]
     (when-not (:pass (retrieval/gate!))
+      (System/exit 1))))
+
+(defn- eval-rerank-ab [_]
+  (binding [query/*db-path* db-path]
+    (when-not (:pass (rerank-ab/gate!))
       (System/exit 1))))
 
 (defn- index-rebuild [_]
@@ -134,6 +140,7 @@
    "eval-fidelity" eval-fidelity
    "eval-retrieval" eval-retrieval
    "eval-gate"      eval-gate
+   "eval-rerank-ab" eval-rerank-ab
    "telemetry-gaps" telemetry-gaps
    "telemetry-stats" telemetry-stats
    "serve-mcp"     (fn [_] (binding [query/*db-path* db-path] (mcp/serve)))

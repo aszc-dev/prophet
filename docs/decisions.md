@@ -652,3 +652,65 @@ sources; those legitimately need extractors, named here rather than smuggled in.
 
 **Non-goals.** A standalone KB-framework product/repo; multi-tenancy; runtime config
 hot-swap. None are warranted at current scale.
+
+## ADR-019 — Cross-encoder reranker: evaluated, NOT adopted (quality wins, latency disqualifies)
+
+**Status: evaluated, not adopted.** The seam ships **inert by default**; no deploy
+turns it on. Recorded so the question is not re-opened without new evidence.
+
+**Context.** After RRF fusion (`index/query.clj`), ordering — not recall — is the
+remaining headroom: the FTS+graph floor already reaches the corpus ceiling on recall,
+but the *first* result is often not the best one. A cross-encoder reranker scores each
+(query, candidate) pair jointly and can repair that ordering. We built the stage behind
+an inert seam (mirroring `index/embed`) and ran the real gold set OFF vs ON to decide on
+evidence, not intuition.
+
+**Decision.** Add `index/rerank.clj` + the `query/search` seam (pull a deeper pool from
+fusion, reorder, truncate to `k`) and `bb eval:rerank-ab`, but **do not enable it**.
+Inert by default (`SLAYER_RERANK_URL` unset → `rerank` is identity; search byte-identical
+to today), error-safe on the read path (unreachable/malformed/timeout → log once, fall
+back to fusion order; never throws — ADR-008/015), reorder-only (provenance carried
+through untouched — ADR-003), query-time only (no store/schema change).
+
+**Local spike, not TEI/Coolify (supersedes the brief's runtime choice).** The brief
+assumed a TEI `/rerank` sidecar on the Coolify host; two facts redirected it:
+- The Coolify host is a shared VPS that already OOMed TEI-CPU for the *embedder*
+  (ADR-013) and could not meet a sub-second CPU cross-encoder budget. Wrong place to gate.
+- The local **omlx** server already exposes a native `/v1/rerank` (Cohere-style:
+  `{model, query, documents}` → `{results:[{index, relevance_score}]}`), so the spike
+  needs zero new infra and runs on GPU. Model: `mlx-community/Qwen3-Reranker-0.6B-4bit`
+  (`gte-multilingual-reranker-base` has no MLX build). omlx's causal-LM reranker engine
+  needs a *standard* system+user chat template (it injects query/doc itself and splits on
+  a sentinel); the repack's reranker-specific template (custom `query`/`document` roles)
+  broke that — replaced locally with the generic Qwen3 template to make `/v1/rerank` work.
+
+**Outcome (the acceptance artifact).** `bb eval:rerank-ab`, 23-query gold set (expect-fail
+excluded), pool 50, OFF vs ON on the same `kb.db`:
+
+| metric                | FTS-only OFF | ON    | Δ      | hybrid OFF | ON    | Δ      |
+|-----------------------|--------------|-------|--------|------------|-------|--------|
+| recall@10 (overall)   | 0.826        | 0.870 | +0.043 | 0.913      | 0.913 | +0.000 |
+| recall@10 (EN / PL)   | 0.70 / 0.92  | 0.70 / 1.00 | — | 0.80 / 1.00 | 0.80 / 1.00 | — |
+| recall@3 (overall)    | 0.652        | 0.870 | +0.217 | 0.783      | 0.826 | +0.043 |
+| MRR (overall)         | 0.560        | 0.754 | **+0.194** | 0.654  | 0.723 | **+0.069** |
+| MRR (EN / PL)         | 0.33 / 0.74  | 0.58 / 0.89 | +0.25 / +0.15 | 0.54 / 0.74 | 0.60 / 0.82 | +0.06 / +0.08 |
+| added latency p95 (ms)| —            | **+5714** | — | —      | **+7408** | — |
+
+**Verdict — quality strongly positive, latency disqualifying.** ΔMRR clears the +0.03 bar
+by 2–6× and recall never regresses; the lift is largest on the weaker FTS-only baseline
+(more ordering to fix) and concentrated in EN cross-lingual queries. But the 0.6B causal
+reranker over the pool costs **+5.7–7.4 s p95 per query** — ~15× the 400 ms interactive
+budget. (The absolute r@10/EN floors fail on *both* baselines with and without rerank:
+the gold set has drifted below the ADR-010 milestone floors — an `eval:gate`
+recalibration matter, orthogonal to this decision.)
+
+**Consequences.** The seam stays, inert; stdio/FTS-only/hosted deploys are unaffected.
+The quality result is compelling enough to revisit when the latency premise changes — the
+blocker is the *model class*, not reranking: a true SequenceClassification cross-encoder
+(single batched forward, not per-doc autoregressive yes/no) or GPU-batched serving could
+plausibly fit the budget while keeping the lift. Until then, retrieval rides on
+FTS+alias+graph(+vector) fusion as before.
+
+**Risks.** Leaving disabled code in the tree: bounded by inert-by-default + the unit
+tests (`test/prophet/rerank_test.clj`) that pin the identity/error-safe contract, so the
+seam cannot silently change search.

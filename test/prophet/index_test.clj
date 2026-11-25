@@ -136,7 +136,7 @@
         (finally (rm-rf dir) (.delete (io/file db)))))))
 
 (deftest demask-snippet-keeps-whole-token-highlights-only
-  ;; WI-5: FTS5 marks matched tokens with [ ]; a highlight glued inside a URL or
+  ;; FTS5 marks matched tokens with [ ]; a highlight glued inside a URL or
   ;; hyphenated identifier reads as a broken literal and must be unwrapped, while a
   ;; whole-word highlight is kept.
   (let [demask #'query/demask-snippet]

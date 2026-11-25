@@ -18,7 +18,7 @@
 ;;      tagged `:note "Xavier ..."`. Confirmed hits become positives; confirmed
 ;;      misses become `:expect-fail` records (below).
 ;;   2. Distilled telemetry gaps — `bb telemetry:gaps` mines the MCP tool-call log
-;;      (ADR-011) for zero-result / low-score / no-followup queries. PROMOTE a gap
+;;      for zero-result / low-score / no-followup queries. PROMOTE a gap
 ;;      to a gold entry only after human review: the `:no-followup` heuristic cannot
 ;;      tell "agent read the top hit and was satisfied" from "agent dismissed every
 ;;      hit", so a gap is a CANDIDATE, not a confirmed miss.

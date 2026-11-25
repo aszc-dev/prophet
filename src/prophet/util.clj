@@ -42,8 +42,8 @@
 
 (defn stable-ulid
   "Deterministic ULID-shaped id derived from a stable natural key (source_key).
-   Same key -> same id forever, so regenerating the store reproduces every id
-   (invariant #5). 128 bits of sha256(key) encoded as 26 Crockford base32 chars.
+   Same key -> same id forever, so regenerating the store reproduces every id.
+   128 bits of sha256(key) encoded as 26 Crockford base32 chars.
    Unlike `ulid` it carries no timestamp; ids are opaque join keys and recency is
    tracked by the `updated` field (whats_new), never by id order."
   [k]

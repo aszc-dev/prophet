@@ -19,7 +19,7 @@
 (defn load-config
   "Per-source ingest config from resources/sources/<name>.edn. The name is
    explicit, never derived from a clone path: an unknown name throws rather than
-   silently falling back to defaults and ingesting a near-empty corpus (ADR-018)."
+   silently falling back to defaults and ingesting a near-empty corpus."
   [name]
   (if-let [res (io/resource (str "sources/" name ".edn"))]
     (edn/read-string (slurp res))
@@ -28,8 +28,8 @@
                     {:config name}))))
 
 (defmulti extract-for
-  "Dispatch a RawItem to its extractor by :kind. The single extractor registry
-   (ADR-018): every source kind is a defmethod here, nothing dispatches elsewhere,
+  "Dispatch a RawItem to its extractor by :kind. The single extractor registry:
+   every source kind is a defmethod here, nothing dispatches elsewhere,
    and no source string is baked into one. A new kind is a new defmethod; a
    genuinely new shape that no :json-spec can express is the only reason to add
    one. Returns a seq of node maps and/or attach bundles (maps carrying
@@ -70,7 +70,7 @@
 
 (defn ingest-repo!
   "Cold or incremental ingest of a source repo into the note store. `config-name`
-   is required and must name a resources/sources/<name>.edn (ADR-018); a missing
+   is required and must name a resources/sources/<name>.edn; a missing
    or unknown config fails the ingest loudly rather than degrading silently."
   [dir config-name]
   (let [cfg       (load-config config-name)

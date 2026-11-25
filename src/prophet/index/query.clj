@@ -1,7 +1,7 @@
 (ns prophet.index.query
   "Read primitives over the derived index: hybrid search (FTS + exact alias +
    optional vector) and typed-graph traversal. The vector lane is inert when no
-   embeddings were built (ADR-009), so v0 search is FTS + exact + graph."
+   embeddings were built, so v0 search is FTS + exact + graph."
   (:require [clojure.string :as str]
             [next.jdbc :as jdbc]
             [next.jdbc.result-set :as rs]
@@ -45,8 +45,8 @@
 ;; --- search ----------------------------------------------------------------
 ;;
 ;; Each lane (exact alias, FTS bm25, vector KNN) produces an INDEPENDENT ranked
-;; list of candidate ids; the union is fused with Reciprocal Rank Fusion (ADR:
-;; milestone #8). RRF is rank-based and scale-invariant, so the vector lane EXPANDS
+;; list of candidate ids; the union is fused with Reciprocal Rank Fusion. RRF is
+;; rank-based and scale-invariant, so the vector lane EXPANDS
 ;; recall (adds cross-lingual candidates FTS can't tokenize) without its raw cosine
 ;; ever displacing a strong FTS hit — a doc keeps each lane's rank contribution and
 ;; lanes only ever add. Weights/k are knobs (lever 2), kept as vars for tuning.
@@ -55,7 +55,7 @@
   "RRF damping: score contribution of a lane is w/(rrf-k + rank). Larger k flattens
    the rank curve so deep hits still matter; smaller sharpens the top-rank edge so a
    strong single-lane hit is not crowded out by mediocre multi-lane docs. Defaults
-   tuned (milestone #8) on the retrieval gold set against a live embedding endpoint;
+   tuned on the retrieval gold set against a live embedding endpoint;
    they sit on a wide plateau (EN r@10 90% / PL 100%), not a knife-edge."
   10)
 (def ^:dynamic *w-alias* "Exact-alias lane weight (dominates: an exact match is authoritative)." 3.0)
@@ -173,7 +173,7 @@
    commit-pinned GitHub blob links (nil-stripped) — cite them per claim.
    Builds a candidate UNION across exact-alias, FTS bm25, and vector-KNN lanes,
    then fuses with RRF. The vector lane is inert (and thus contributes nothing)
-   when no embeddings/endpoint are present (ADR-009)."
+   when no embeddings/endpoint are present."
   ([query] (search query {}))
   ([query {:keys [limit] :or {limit 10}}]
    (with-db [conn]

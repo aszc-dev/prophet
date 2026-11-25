@@ -1,10 +1,10 @@
 (ns prophet.synthesis
-  "State synthesis: a decoupled, idempotent enrichment over already-ingested nodes
-   (ADR-016). A single chokepoint (`synthesize-node`) dispatches on `:strategy`;
+  "State synthesis: a decoupled, idempotent enrichment over already-ingested nodes.
+   A single chokepoint (`synthesize-node`) dispatches on `:strategy`;
    v1.4 implements `:extractive` — it SELECTS the top 1-2 existing observations and
    writes their text verbatim into `## State`, each line keeping its existing ref.
    No LLM, no embedder, no new tokens: State stays a pure function of node content,
-   so provenance is inherited unchanged (provenance-or-nothing, invariant #3).
+   so provenance is inherited unchanged (provenance-or-nothing).
 
    Synthesis never runs at query time. It owns its own writer (NOT store/upsert!):
    `:state` is a body section, not a hashed frontmatter field, so a write through
@@ -17,7 +17,7 @@
             [prophet.store.node :as store]))
 
 (def ^:private state-plan
-  "Per-node-type State selection (ADR-017): ordered [kind take-n] slices.
+  "Per-node-type State selection: ordered [kind take-n] slices.
    Observations are chosen in this kind priority, then source (insertion) order
    within a kind. A result-less experiment is legitimate — when a slice has no
    matching observations it simply contributes nothing. A type not listed falls
@@ -82,7 +82,7 @@
                  (and (seq (str/trim (str ref))) (seq (str/trim (str text))))))))
 
 (defn- select-state-obs
-  "Observations selected for State, by the node-type salience plan (ADR-017). Falls
+  "Observations selected for State, by the node-type salience plan. Falls
    back to the top `fallback-claims` in insertion order for kind-less nodes."
   [node]
   (let [obs  (selectable node)
@@ -115,10 +115,10 @@
           {:status :filled :node (assoc node :state s) :state s})))))
 
 (defn synthesize-node
-  "The synthesis chokepoint (ADR-016). Pure: returns
+  "The synthesis chokepoint. Pure: returns
    {:status :filled|:skipped|:pending|:orphan :node node' [:state s]}.
-   Dispatches on `:strategy`; v1.4 implements `:extractive`. `:abstractive` is
-   declared in ADR-016 but not built."
+   Dispatches on `:strategy`; v1.4 implements `:extractive`. Any other
+   strategy throws."
   ([node] (synthesize-node node {:strategy :extractive}))
   ([node {:keys [strategy] :or {strategy :extractive}}]
    (case strategy
@@ -147,8 +147,8 @@
 (def ^:private state-line-re #"^- \[([^\]]+)\] ")
 
 (defn orphans
-  "Every State line across the store that breaks the provenance invariant
-   (ADR-017/WI-3): a claim whose ref does not resolve, OR a non-empty State line
+  "Every State line across the store that breaks the provenance invariant:
+   a claim whose ref does not resolve, OR a non-empty State line
    that carries no ref at all. This enforces ref PRESENCE, not only resolvability —
    ref-less extraction prose that leaked into State (a description/summary field) is
    now caught, not ignored. Empty in a healthy corpus; the CI gate (synthesis:run)

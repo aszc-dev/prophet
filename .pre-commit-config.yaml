@@ -1,6 +1,6 @@
 # Pre-commit hooks. Install once with `pre-commit install` (see docs/quickstart.md).
-# Formatting/whitespace hooks exclude kb/ — it is the canonical append-only store
-# (CLAUDE.md invariant #1); rewriting it would perturb the content-hash idempotency
+# Formatting/whitespace hooks exclude kb/ — it is the canonical append-only store;
+# rewriting it would perturb the content-hash idempotency
 # that makes re-ingest a no-op. gitleaks scans everything, including kb/.
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks

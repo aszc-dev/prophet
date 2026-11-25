@@ -23,7 +23,7 @@
   ["public/data/**/*.md"             :doc]]
 
  ;; path -> spec. Maps each source's own field names to the canonical node shape.
- ;; `:observations` is a data-driven mapping (ADR-017): each entry carries a closed
+ ;; `:observations` is a data-driven mapping: each entry carries a closed
  ;; `:kind` (:result :decision :method :config :meta :link :definition) plus an
  ;; extraction mode interpreted by extract/json. State is never set here — every
  ;; fact becomes an observation; synthesis selects State by kind salience.

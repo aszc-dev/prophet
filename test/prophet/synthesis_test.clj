@@ -1,5 +1,5 @@
 (ns prophet.synthesis-test
-  "Extractive State synthesis (ADR-016): selection-only, deterministic, provenance-
+  "Extractive State synthesis: selection-only, deterministic, provenance-
    bound. Refs use the configured `slayer` shortname so they resolve; `git:ghost@…`
    is an unconfigured repo and therefore an unresolvable (orphan) ref."
   (:require [clojure.test :refer [deftest is]]
@@ -85,7 +85,7 @@
         (finally (rm-rf dir))))))
 
 (deftest orphans-flags-refless-state-line
-  ;; WI-3 presence gate: a State line with NO ref (a description/summary field that
+  ;; Presence gate: a State line with NO ref (a description/summary field that
   ;; leaked straight into State) is a breach, not only unresolvable refs.
   (let [dir (str (System/getProperty "java.io.tmpdir") "/kb-presence-" (System/nanoTime))]
     (binding [store/*kb-root* dir]

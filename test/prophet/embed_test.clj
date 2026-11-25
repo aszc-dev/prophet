@@ -16,7 +16,7 @@
 
 (deftest default-model-is-the-omlx-model
   (is (= "Qwen3-Embedding-0.6B-8bit" embed/default-model)
-      "default embedder must match the local omlx deployment model (ADR-013)"))
+      "default embedder must match the local omlx deployment model"))
 
 (deftest embed-batch-chunks-to-max-batch
   (testing "requests are split into <= *max-batch* inputs, order preserved"

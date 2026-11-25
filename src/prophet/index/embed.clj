@@ -1,7 +1,7 @@
 (ns prophet.index.embed
   "Optional embedding client. OpenAI-compatible /v1/embeddings. When no endpoint
    is configured, embeddings are absent and the vector lane stays inert (weight 0)
-   — see decisions.md ADR-009. Dimension is pinned at 1024."
+   — see docs/search.md. Dimension is pinned at 1024."
   (:require [clojure.data.json :as json])
   (:import [java.net URI]
            [java.net.http HttpClient HttpRequest HttpRequest$BodyPublishers
@@ -17,7 +17,7 @@
   1024)
 
 (def default-model
-  "Default embedding model — the local omlx deployment's model (ADR-013). Overridable
+  "Default embedding model — the local omlx deployment's model. Overridable
    via SLAYER_EMBED_MODEL; document and query vectors must come from the same model."
   "Qwen3-Embedding-0.6B-8bit")
 
@@ -36,7 +36,7 @@
 (defn request-body
   "OpenAI /v1/embeddings request body for `model` over `texts`. Sends `:dimensions`
    only for genuine MRL truncation (dim < native width); omits it at native width,
-   where some servers (incl. TEI) 400 on the param — ADR-009/010."
+   where some servers (incl. TEI) 400 on the param."
   [model texts]
   (cond-> {:model model :input (vec texts)}
     (not= dim native-dim) (assoc :dimensions dim)))

@@ -229,7 +229,7 @@
    concept is a pure projection of the store (no own observations); when a sourcing
    heuristic tightens, the orphans it minted must not linger. Provenance-or-nothing
    in reverse: a concept with a grounded `:definition` is knowledge, so it is
-   archived (`status :archived`), never deleted (invariant #3); a definition-less
+   archived (`status :archived`), never deleted; a definition-less
    concept is a derivation artifact and is removed. Returns {:pruned n :archived n}."
   [cand-keys]
   (let [keep? (set cand-keys)]
@@ -257,7 +257,7 @@
                       {:candidates (count cands)} (doall res))]
     (merge tally (prune-concepts! (map :source_key cands)))))
 
-;; --- optional grounded definitions (LLM gap-fill, ADR-005) -----------------
+;; --- optional grounded definitions (LLM gap-fill) -----------------
 
 (defn- grounding-units
   "Ref-bearing text units from a node: its State prose (attributed to the node's
@@ -353,7 +353,7 @@
      churn the content-hash on every run. Re-running define! is a verified no-op.
    - Grounded-or-nothing: ungroundable terms are left undefined (no fabrication).
    - Inert fallback: no chat endpoint -> skip generation entirely, like the inert
-     vector lane (ADR-009).
+     vector lane.
    Returns a tally."
   []
   (let [notes    (store/all-notes)

@@ -1,8 +1,8 @@
 (ns prophet.index.chat
   "Optional chat client. OpenAI-compatible /v1/chat/completions, used only to fill
-   genuine gaps (ADR-005) — currently the grounded glossary definitions. When no
+   genuine gaps — currently the grounded glossary definitions. When no
    endpoint is configured the caller stays inert (skips generation), exactly like
-   the embedding vector lane (ADR-009). Same operational rules as embeddings: use
+   the embedding vector lane. Same operational rules as embeddings: use
    127.0.0.1 (not localhost) so the JVM HttpClient does not resolve to IPv6 ::1,
    and supply a bearer token (omlx requires one)."
   (:require [clojure.data.json :as json])

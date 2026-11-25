@@ -15,7 +15,7 @@
   (changed  [this since] "-> seq of refs changed since a cursor (sha)"))
 
 ;; path -> kind rules. Data, not code: the lab tunes these without touching the
-;; engine (ingest-repo.md §1). First matching glob wins.
+;; engine (docs/ingest.md). First matching glob wins.
 (def default-kind-rules
   "Ordered [glob kind] rules: first matching glob assigns a repo path its kind."
   [["content/**/*.md"        :page]

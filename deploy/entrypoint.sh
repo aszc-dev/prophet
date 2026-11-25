@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-# PARKED (ADR-013): container entrypoint for the future hosted path. The demo/preview
-# runs on macOS via `bb serve:mcp` (stdio), not this script.
-#
+# Container entrypoint; see docs/deployment.md.
 # Build the corpus then serve it. The same pipeline runs locally (bundled fixture)
 # and on the host (PROPHET_SOURCE_REPO points at the real source).
 set -euo pipefail
@@ -47,7 +45,7 @@ if command -v hugo >/dev/null 2>&1; then
   bb web:build || echo "[entrypoint] web:build skipped"
 fi
 
-# Background freshness loop (ADR-015). Periodically fast-forward the source and
+# Background freshness loop. Periodically fast-forward the source and
 # rebuild the derived index, so whats_new reflects upstream without a redeploy. The
 # server opens a fresh DB connection per query (index/query.clj), so the swapped
 # kb.db is picked up live. The rebuild targets a temp path and is renamed over kb.db

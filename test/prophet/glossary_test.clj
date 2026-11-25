@@ -48,7 +48,7 @@
         "both title-subject nodes define the term")))
 
 (deftest concept-grounds-from-definers-definition-observations
-  ;; WI-2: a concept copies the :definition observations of its defining nodes
+  ;; A concept copies the :definition observations of its defining nodes
   ;; (carrying their ref), so the glossary answers "what is X" instead of an empty
   ;; shell. A definer without a :definition observation contributes nothing.
   (let [doc {:id "01HELD" :type :source :title "Prywatny held-out — świeże arkusze"

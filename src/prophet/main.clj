@@ -46,7 +46,7 @@
     (println "synthesis:" (pr-str tally))
     (println "unref'd/orphan State lines:" (count orph))
     ;; runner + CI gate in one: every State line must carry a resolvable ref
-    ;; (presence, not just resolvability — ADR-017). Any breach -> fail.
+    ;; (presence, not just resolvability). Any breach -> fail.
     (when (seq orph)
       (doseq [{:keys [id ref line]} orph]
         (println "  STATE-PROVENANCE" id (or ref "<no-ref>") "::" line))

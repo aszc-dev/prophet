@@ -1,7 +1,7 @@
 (ns prophet.index.schema
   "Derived SQLite index: DDL + full rebuild from the note store. The index holds
-   no truth — drop the file and rebuild reconstructs it from the md (invariant #1,
-   data-contracts.md §4)."
+   no truth — drop the file and rebuild reconstructs it from the md;
+   see docs/search.md."
   (:require [clojure.java.io :as io]
             [clojure.string :as str]
             [clojure.data.json :as json]

@@ -1,5 +1,5 @@
 (ns prophet.extract.json-test
-  "WI-1 / ADR-017: the JSON extractor must materialize the scientific payload, not
+  "The JSON extractor must materialize the scientific payload, not
    just top-level scalars. The live RED was `experiments.json#v3-trained` served
    with 4 observations (base/method/status/date) — the result (66.8), the decision
    (the `note`), the config and the cost all dropped. These assert the field ->

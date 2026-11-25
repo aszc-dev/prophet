@@ -1,5 +1,5 @@
 (ns prophet.ingest-config-test
-  "P0-2: the deploy bug was ingesting slayer with the Hugo default kind-rules
+  "The deploy bug was ingesting slayer with the Hugo default kind-rules
    instead of the slayer config, yielding ~0 nodes. These encode the root cause:
    slayer's JSON lives under public/data/, which only the slayer rules classify."
   (:require [clojure.test :refer [deftest is testing]]
@@ -22,7 +22,7 @@
 (deftest load-config-is-explicit-never-derived
   (testing "a known source resolves to its config"
     (is (= "slayer" (:shortname (ingest/load-config "slayer")))))
-  (testing "an unknown name throws rather than falling back to defaults (ADR-018)"
+  (testing "an unknown name throws rather than falling back to defaults"
     (is (thrown-with-msg? clojure.lang.ExceptionInfo #"Unknown source config"
                           (ingest/load-config "no-such-source")))))
 
@@ -37,7 +37,7 @@
             (is (pos? (:nodes res)))
             (is (contains? types "dataset") "datasety.json -> :dataset nodes"))))
       (testing "an unknown config fails the ingest loudly — no silent near-empty
-                corpus from a derived/wrong name (ADR-018)"
+                corpus from a derived/wrong name"
         (binding [store/*kb-root* (str tmp "/unknown")]
           (is (thrown-with-msg? clojure.lang.ExceptionInfo #"Unknown source config"
                                 (ingest/ingest-repo! fixture "slayer-fixture"))))))))

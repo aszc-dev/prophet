@@ -2,7 +2,7 @@
   "Spec-driven extractor for structured JSON data files. The per-repo config maps
    each JSON path to a spec: a node type plus a data-driven observation mapping that
    turns a source's own field names (Polish `nazwa`/`licencja`, nested `eval.tasks`,
-   training `curves`) into canonical, kind-tagged observations (ADR-017). The
+   training `curves`) into canonical, kind-tagged observations. The
    mapping is DATA, not code — the lab tunes which field becomes which observation
    without touching this engine.
 

@@ -5,10 +5,10 @@
    the inert-by-default seam of `prophet.index.embed`.
 
    The read path must never throw because of the reranker: a configured-but-unreachable
-   endpoint, a malformed response, or a timeout logs once and falls back to fusion order
-   (ADR-008/015 open-reads contract). Reranking only permutes the candidate seq; every
+   endpoint, a malformed response, or a timeout logs once and falls back to fusion order.
+   Reranking only permutes the candidate seq; every
    candidate map is carried through untouched, so node provenance/refs are preserved
-   byte-identical (ADR-003). The stage is query-time only and changes no stored data."
+   byte-identical. The stage is query-time only and changes no stored data."
   (:require [clojure.data.json :as json])
   (:import [java.net URI]
            [java.net.http HttpClient HttpRequest HttpRequest$BodyPublishers
@@ -18,7 +18,7 @@
 (def default-model
   "Default reranker model — the local omlx deployment's MLX reranker. Overridable via
    SLAYER_RERANK_MODEL. Like the embedder, the model + runtime are the contract: scores
-   are not interchangeable across runtimes (ADR-010 spirit)."
+   are not interchangeable across runtimes."
   "Qwen3-Reranker-0.6B-4bit")
 
 (def default-pool

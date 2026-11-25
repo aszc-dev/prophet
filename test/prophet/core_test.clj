@@ -97,7 +97,7 @@
         [n] (ejson/extract item spec)]
     (is (= :dataset (:type n)))
     (is (= "LLMzSzŁ" (:title n)) "title mapped from :nazwa")
-    (is (nil? (:state n)) "no field reaches State from the extractor (ADR-017)")
+    (is (nil? (:state n)) "no field reaches State from the extractor")
     (is (some #(and (= :definition (:kind %)) (= "egzaminy CKE" (:text %)))
               (:observations n))
         "opis becomes a :definition observation")
@@ -141,7 +141,7 @@
     (is (nil? (:link_hints e)) "hints consumed")))
 
 (deftest resolver-links-in-content-entity-mentions
-  ;; WI-4: an experiment that names a benchmark in its observations gets a typed
+  ;; An experiment that names a benchmark in its observations gets a typed
   ;; :uses-benchmark link via the alias table (whole-token, diacritic-folded).
   (let [bench {:id "01BENCH00000000000000000LL" :type :benchmark :title "LLMzSzŁ"
                :aliases ["llmzszl"] :source_key "slayer:benchmarks.json#llmzszl"
@@ -202,7 +202,7 @@
             "no-date node converges in ONE re-upsert, no \"\"/nil hash flip")))))
 
 (deftest upsert-merges-observations-append-only
-  ;; invariant #3: a re-extract from one source must not drop observations another
+  ;; append-only: a re-extract from one source must not drop observations another
   ;; source appended to the same node.
   (with-temp-kb
     (fn []

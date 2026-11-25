@@ -1,12 +1,12 @@
 ;; Babashka task runner. The index layer requires the JVM (sqlite-vec cannot load
-;; under Babashka — see decisions.md ADR-006), so index-touching tasks shell out
+;; under Babashka — see docs/overview.md), so index-touching tasks shell out
 ;; to `clojure -M:run`. Pure transforms and adapters can run under either runtime.
 {:tasks
  {:requires ([babashka.process :as p]
              [clojure.string :as str])
 
   fitness:sources
-  {:doc "Boundary gate (ADR-018): no source literal may appear in src/** — every source specific lives only in resources/sources/*.edn. Fails if a source string leaks back into the engine."
+  {:doc "Source boundary: no source literal may appear in src/** — every source specific lives only in resources/sources/*.edn. Fails if a source string leaks back into the engine."
    :task (let [hits (-> (p/shell {:out :string :continue true}
                                  "grep" "-rniE"
                                  "slayerlabs|\"slayer\"|aszc-dev/prophet|slayer\\.fabryka"
@@ -47,7 +47,7 @@
    :task (p/shell "clojure" "-M:run" "glossary-build")}
 
   synthesis:run
-  {:doc "Extractive State synthesis over kb/ (ADR-016): fill pending ## State from top observations, verbatim with refs. Idempotent; exits non-zero on any orphan claim."
+  {:doc "Extractive State synthesis over kb/: fill pending ## State from top observations, verbatim with refs. Idempotent; exits non-zero on any orphan claim."
    :task (p/shell "clojure" "-M:run" "synthesis-run")}
 
   glossary:define

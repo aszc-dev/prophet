@@ -1,7 +1,7 @@
 (ns prophet.extract.card
   "Dataset / benchmark / model cards -> typed anchor nodes. Cards are the
    canonical-name authority: their titles/ids seed the alias table that later
-   sources resolve against (ingest-repo.md §5). Deterministic, no LLM."
+   sources resolve against. Deterministic, no LLM."
   (:require [clojure.string :as str]
             [prophet.extract.common :as c]))
 

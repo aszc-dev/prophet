@@ -1,5 +1,5 @@
 (ns prophet.db-test
-  "P0-1: the deploy crashed because resources/native/linux-x86_64/vec0.so was not
+  "The deploy crashed because resources/native/linux-x86_64/vec0.so was not
    vendored, only macOS arm64 — and CI ran on macOS, hiding it. This asserts the
    loadable for the RUNNING platform is actually on disk (RED on an arch whose
    binary is missing). db/smoke (exercised by index-test) is the load-level check."

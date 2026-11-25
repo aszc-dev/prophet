@@ -132,11 +132,11 @@
 
 ;; --- CI gate ---------------------------------------------------------------
 ;;
-;; Committed regression floors, ratcheted to the milestone-#8 measured scorecard
+;; Committed regression floors, ratcheted to a measured scorecard
 ;; (overall r@10 95% / MRR 0.643 / EN r@10 90% / PL r@10 100% with a live embedding
 ;; endpoint). Floors sit ~one query below the measured value to absorb corpus-growth
-;; noise WITHOUT masking a real regression; PL r@10 is held hard at 100% per the
-;; milestone's non-regression contract. The :fts floors apply when no endpoint is
+;; noise WITHOUT masking a real regression; PL r@10 is held hard at 100%.
+;; The :fts floors apply when no endpoint is
 ;; present (vector lane inert) so the gate is still meaningful in that environment.
 
 (def gates

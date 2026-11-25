@@ -2,7 +2,7 @@
   "The md+YAML note store — the source of truth. Nodes are plain maps; on disk
    they are YAML frontmatter + a prose body (## State, ## Observations).
    Append-only: updates append observations; replaced facts are superseded with a
-   pointer; nothing is hard-deleted (see decisions.md ADR-002/003)."
+   pointer; nothing is hard-deleted (see docs/store.md)."
   (:require [clojure.java.io :as io]
             [clojure.string :as str]
             [clojure.walk :as walk]
@@ -16,7 +16,7 @@
 ;; --- frontmatter <-> map ---------------------------------------------------
 
 (def ^:private fm-keys
-  "Frontmatter keys, in canonical on-disk order (data-contracts.md §2)."
+  "Frontmatter keys, in canonical on-disk order (docs/store.md)."
   [:id :type :title :status :superseded_by :moc :tags :visibility
    :source_key :aliases :provenance :links :definition
    :content_hash :embedding_hash :updated])
@@ -50,7 +50,7 @@
 
 ;; An observation line is `- <date>? [<ref>] {<kind>}? <text>`. Date and kind are
 ;; both optional: prose extractors emit kind-less observations, JSON-derived ones
-;; carry a closed :kind (ADR-017). Parsing kind only when present keeps the round
+;; carry a closed :kind. Parsing kind only when present keeps the round
 ;; trip byte-identical for kind-less observations (no spurious :kind key).
 (def ^:private obs-re #"^- (?:(\S+) )?\[([^\]]+)\] (?:\{([a-z]+)\} )?(.*)$")
 
@@ -101,7 +101,7 @@
 (defn- ensure-id
   "Give the node a stable id: reuse the existing node's id for this source key,
    else derive one deterministically from the source key (so a regenerated store
-   reproduces it — invariant #5), falling back to a random ULID only when there is
+   reproduces it), falling back to a random ULID only when there is
    no source key."
   [node]
   (if-let [existing (and (:source_key node) (by-source-key (:source_key node)))]
@@ -149,7 +149,7 @@
    (ref-without-sha + date + text). The same fact re-pinned at a newer commit
    collapses to one — keeping the freshest pin — so re-ingest at a moved HEAD does
    not accumulate duplicate observations. Genuinely new observations (different
-   text/location) are still preserved and appended (invariant #3); existing order
+   text/location) are still preserved and appended; existing order
    is kept."
   [existing-obs new-obs]
   (let [fresh    (into {} (map (juxt obs-identity identity)) new-obs)

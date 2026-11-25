@@ -20,7 +20,7 @@
         fname (str/replace (or (last (str/split (str path) #"/")) "") #"\.md$" "")
         ;; The lead paragraph (or front-matter summary) is the doc's definition; it
         ;; becomes a :definition observation carrying the node's ref, NOT a State
-        ;; field — State originates only from observations (ADR-017). This also lets
+        ;; field — State originates only from observations. This also lets
         ;; the glossary ground a concept whose definer is this doc.
         lead  (or (:summary front) (some-> intro c/flatten-body not-empty))
         def-obs (when lead [{:date "" :ref ref :kind :definition :text lead}])

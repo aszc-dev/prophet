@@ -1,5 +1,5 @@
 (ns prophet.eval.rerank-ab
-  "A/B acceptance for the rerank stage (the BRIEF's outcome gate). Runs the retrieval
+  "A/B comparison for the rerank stage. Runs the retrieval
    gold set twice on the SAME built index — rerank OFF (fusion floor) and rerank ON —
    and emits one scorecard: recall@{1,3,10} and MRR (overall/EN/PL), per-query MRR
    deltas, and added search latency p50/p95. Unit tests prove the mechanism; THIS proves

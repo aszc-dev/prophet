@@ -5,7 +5,7 @@
    typed links from in-content entity mentions (an experiment that names a
    benchmark -> :uses-benchmark), resolved through the same alias table — no
    hand-wiring. No embedding/cosine attach in v0 — that fuzzy path is a Tier B
-   (Discord) need (ingest-repo.md §5)."
+   (Discord) need."
   (:require [clojure.string :as str]
             [prophet.util :as util])
   (:import [java.text Normalizer Normalizer$Form]
@@ -32,7 +32,7 @@
 (defn- assign-ids
   "Give every node a stable id: reuse the existing node's id for a matching
    source_key, else derive one deterministically from the source_key so a
-   regenerated store reproduces it (invariant #5); random ULID only when a node
+   regenerated store reproduces it; random ULID only when a node
    has no source_key."
   [nodes existing]
   (let [by-key (into {} (map (juxt :source_key :id) existing))]

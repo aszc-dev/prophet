@@ -1,8 +1,7 @@
 (ns prophet.extract.log
   "Deterministic extractor for experiment logs (jsonl). Each row -> one
    `experiment` node. The lab's log already encodes hypothesis/setup/result/
-   decision, so this yields the most graph for the least work and needs no LLM
-   (ingest-repo.md §2)."
+   decision, so this yields the most graph for the least work and needs no LLM."
   (:require [clojure.string :as str]
             [clojure.data.json :as json]))
 

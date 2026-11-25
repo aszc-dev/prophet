@@ -1,6 +1,6 @@
 (ns prophet.mcp.server
   "Minimal MCP server (JSON-RPC 2.0 over newline-delimited stdio) exposing the v0
-   read tools. Reads are open; no write tools in v0 (ADR-008). stdout carries the
+   read tools. Reads are open; no write tools in v0. stdout carries the
    protocol only — all logging goes to stderr."
   (:require [clojure.data.json :as json]
             [clojure.string :as str]

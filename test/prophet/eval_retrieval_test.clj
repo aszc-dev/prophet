@@ -51,7 +51,7 @@
    :misses [] :rows []})
 
 (deftest gate-enforces-mode-floors
-  ;; measured milestone-#8 scorecard clears the hybrid floors
+  ;; measured scorecard clears the hybrid floors
   (is (:pass (ret/gate! (rep :hybrid 0.50 0.80 0.95 0.643 0.90 1.00))))
   ;; a single PL query dropping below the hard 100% floor fails the gate
   (is (not (:pass (ret/gate! (rep :hybrid 0.50 0.80 0.95 0.643 0.90 0.90))))

@@ -3,7 +3,7 @@
    Inert unless a sink path is configured (PROPHET_TELEMETRY_PATH); never touches
    kb.db; never throws out of `emit!`. The record shape is a lossless superset of
    the OTel tool-span + retrieval-span attributes, stored with SQL-friendly keys
-   (the OTel rename is deferred to a future exporter — see the telemetry ADR)."
+   (the OTel rename is deferred to a future exporter)."
   (:require [clojure.data.json :as json]
             [clojure.java.io :as io]
             [clojure.string :as str]

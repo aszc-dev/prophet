@@ -3,7 +3,7 @@
             [prophet.index.rerank :as rerank]))
 
 ;; Candidates are node-shaped maps; rerank permutes the seq and carries every key
-;; (provenance/refs) through untouched (ADR-003). rerank-text derives the document
+;; (provenance/refs) through untouched. rerank-text derives the document
 ;; string from each candidate.
 
 (def ^:private candidates

@@ -1,6 +1,6 @@
 (ns prophet.index.db
   "JVM-only SQLite access for the derived index. sqlite-vec is loaded as a
-   runtime extension (see decisions.md ADR-006). The index is never authoritative;
+   runtime extension. The index is never authoritative;
    it is fully rebuildable from the md+YAML note store."
   (:require [clojure.java.io :as io])
   (:import [org.sqlite SQLiteConfig]

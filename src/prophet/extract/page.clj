@@ -1,7 +1,7 @@
 (ns prophet.extract.page
   "Hugo content pages -> nodes. The Hugo section (content/<section>/...) maps to a
    MOC + a node type; H2/H3 headings become provenance-bearing observations.
-   Deterministic, no LLM (ingest-repo.md §2)."
+   Deterministic, no LLM."
   (:require [clojure.string :as str]
             [prophet.extract.common :as c]))
 

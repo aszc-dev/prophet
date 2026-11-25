@@ -1,7 +1,7 @@
 (ns prophet.provenance
   "Render a stored provenance ref into a clickable, commit-pinned source URL.
    READ-PATH ONLY: URLs are DERIVED at query time from the ref, never persisted —
-   the md+YAML files stay the source of truth (invariant #1). An unknown scheme or
+   the md+YAML files stay the source of truth. An unknown scheme or
    an unconfigured repo yields nil; the raw ref still shows, so nothing is lost."
   (:require [clojure.edn :as edn]
             [clojure.java.io :as io]

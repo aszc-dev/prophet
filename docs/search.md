@@ -65,7 +65,8 @@ comparison.
 ## Quality checks
 
 - `bb eval:retrieval` scores `eval/retrieval-gold.edn`: recall@1/5/10 and MRR, overall
-  and per language. Expected nodes are named by `source_key`.
+  and per language. Expected nodes are named by `source_key`. Some entries carry an
+  `:answer`, the records a correct reply rests on; it is not scored.
 - `bb eval:gate` fails when a score drops below the floor for the current mode. Entries
   marked `:expect-fail` are reported but not counted. Needs the real corpus.
 - `bb eval:fidelity` reports observations that carry no content.

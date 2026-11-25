@@ -99,4 +99,68 @@
  {:q "kompozycja małych modeli"
   :lang :pl :expect #{"slayer:V3_DISTILL_SCENARIO.md"}
   :expect-fail true
-  :note "Xavier miss: returns #harness-binary-artifact; coverage gap + FTS overlap"}]
+  :note "Xavier miss: returns #harness-binary-artifact; coverage gap + FTS overlap"}
+
+ ;; --- lab measurements: known-failing until the source is ingested ----------
+ ;; :answer lists the records a correct reply rests on; only ranking is scored today.
+ {:q "Czy Slayer 1B 1.09 krok 40000 jest lepszy od 1.08 na PIQA?"
+  :lang :pl :expect #{"benchmarks-fabryka-ai:benchmark/piqa"}
+  :expect-fail true
+  :note "paired comparison with verdict"
+  :answer [{:kind :comparison :a "slayer1b-1.09-k40000" :b "slayer1b-1.08"
+            :delta 0.05005440696409136 :se 0.008420351112718393 :verdict "pewne" :verdict-holm "pewne"}]}
+ {:q "Czy Slayer 1B 1.09 krok 70000 jest lepszy od 1.08 na PIQA?"
+  :lang :pl :expect #{"benchmarks-fabryka-ai:benchmark/piqa"}
+  :expect-fail true
+  :note "measured on other hardware; the protocol allows no verdict"
+  :answer [{:kind :result :model "slayer1b-1.09-k70000" :value 0.7274211099020674 :se 0.010389256803295867}
+            {:kind :result :model "slayer1b-1.08" :value 0.6621327529923831 :se 0.011035474307853663}
+            {:kind :comparison :a "slayer1b-1.09-k70000" :b "slayer1b-1.08" :absent true}]}
+ {:q "Czy Slayer 1B 1.08 poprawił PIQA względem 1.07?"
+  :lang :pl :expect #{"benchmarks-fabryka-ai:benchmark/piqa"}
+  :expect-fail true
+  :note "difference within noise"
+  :answer [{:kind :comparison :a "slayer1b-1.08" :b "slayer1b-1.07-hf"
+            :delta -0.007616974972796453 :se 0.006573405669322014 :verdict "szum" :verdict-holm "szum"}]}
+ {:q "Ile Bielik 11B v3.1 ma na IFEval?"
+  :lang :pl :expect #{"benchmarks-fabryka-ai:benchmark/ifeval"}
+  :expect-fail true
+  :note "one model, three setups"
+  :answer [{:kind :result :model "bielik-11b-v3.1" :value 55.27}
+            {:kind :result :model "bielik-11b-v3.1-vllm" :value 60.63}
+            {:kind :result :model "bielik-11b-v3.1-vllm-no-provider" :value 57.3}]}
+ {:q "Ile LFM3-1.7B ma na GPQA Diamond?"
+  :lang :pl :expect #{"benchmarks-fabryka-ai:benchmark/gpqa-diamond"}
+  :expect-fail true
+  :note "score per token budget; no single headline"
+  :answer [{:kind :result :file "lfm3-1.7b-2048" :value 29.29}
+            {:kind :result :file "lfm3-1.7b" :value 53.54}
+            {:kind :result :file "lfm3-1.7b-16k" :value 58.59}
+            {:kind :result :file "lfm3-1.7b-32k" :value 64.65 :note "composition A; B is 62.63"}]}
+ {:q "Ile Slayer 1B ma na SciCode?"
+  :lang :pl :expect #{"benchmarks-fabryka-ai:benchmark/scicode"}
+  :expect-fail true
+  :note "not run is not zero"
+  :answer [{:kind :result :model "slayer1b-1.09-k70000" :value :none :reason "not run, a cost decision"}]}
+ {:q "Dlaczego Slayer 1B nie ma wyniku BFCL v4?"
+  :lang :pl :expect #{"benchmarks-fabryka-ai:benchmark/bfcl-v4"}
+  :expect-fail true
+  :note "reason for a missing score"
+  :answer [{:kind :result :model "slayer1b-60000" :value :none :reason "no chat template or tool-calling format"}]}
+ {:q "Które benchmarki mają w CodeSOTA odtworzoną referencję?"
+  :lang :pl :expect #{"benchmarks-fabryka-ai:benchmark/arc-easy" "benchmarks-fabryka-ai:benchmark/lambada" "benchmarks-fabryka-ai:benchmark/piqa" "benchmarks-fabryka-ai:benchmark/winogrande"}
+  :expect-fail true
+  :note "status of the protocol, not of a model"
+  :answer [{:kind :result :codesota_status "verified" :benchmarks #{"arc-easy" "lambada" "piqa" "winogrande"}}]}
+ {:q "Czy wynik Slayera 1B na MedMCQA jest wiarygodny?"
+  :lang :pl :expect #{"benchmarks-fabryka-ai:benchmark/medmcqa"}
+  :expect-fail true
+  :note "sources disagree; both are shown"
+  :answer [{:kind :result :model "slayer1b-1.08" :review_flag "ok"}
+            {:kind :status :source "research/STATUS.md" :text "do sprawdzenia"}]}
+ {:q "Jak Slayer 1B wypada po polsku na MultiBLiMP?"
+  :lang :pl :expect #{"benchmarks-fabryka-ai:benchmark/multiblimp-pl"}
+  :expect-fail true
+  :note "reference not reproduced, possible leak"
+  :answer [{:kind :result :model "slayer1b-1.09-k70000" :value 98.16625916870416 :codesota_status "needs-reference-check"}
+            {:kind :result :model "bielik-1.5b-v3" :value 94.4682 :tolerance 0.0001}]}]

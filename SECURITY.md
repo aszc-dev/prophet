@@ -9,13 +9,12 @@ days.
 
 ## Scope notes
 
-- **Public exposure.** Prophet is intended to serve a public MCP endpoint and a
-  static web build. The MCP surface is read-only (five tools; no write tools,
-  ADR-008). When the deployment hardening lands, the server runs behind a reverse
-  proxy with rate limiting and request-size limits; protocol output stays on
-  stdout, logs on stderr.
+- **Public exposure.** Prophet serves a public MCP endpoint and a static web build.
+  The MCP surface is read-only (five tools; no write tools) and open by
+  default. The server itself does no rate limiting; bearer auth and an `Origin`
+  allowlist are available via `MCP_AUTH_TOKEN` and `MCP_ALLOWED_ORIGINS`.
 - **Corpus contents.** The `kb/` note store can contain data lineage and source
-  URLs. The posture is code-only (ADR-014): `kb/` is built on the deploy host from
+  URLs. The posture is code-only: `kb/` is built on the deploy host from
   its source repo and is not redistributed by this repo.
 - **Secrets.** No credentials belong in the repo. A `gitleaks` pre-commit hook
   scans staged changes; embedder endpoints and keys are read from the

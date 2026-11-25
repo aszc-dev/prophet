@@ -19,7 +19,7 @@ hybrid retrieval is one section down.
 | Clojure CLI | 1.12+ | `clojure -M:run …` entrypoint — runs the index layer **and the MCP server** |
 | Babashka (`bb`) | 1.x | task runner (`bb.edn`) |
 | Hugo (extended) | recent | only for `bb web:build` |
-| omlx | recent | local embedder for hybrid mode on Apple Silicon (ADR-013); optional |
+| omlx | recent | local embedder for hybrid mode on Apple Silicon; optional |
 | Claude Code | recent | only to register the MCP server (`claude mcp add`) |
 | pre-commit | 4.x | optional, for the commit hooks |
 
@@ -28,7 +28,7 @@ hybrid retrieval is one section down.
 `index/db.clj` picks the right one by `{os,arch}` at runtime. So the index layer
 runs on Apple Silicon dev and the Linux deploy host alike.
 
-## Runtime split (ADR-006)
+## Runtime split
 
 sqlite-vec loads only under a full JVM, never under Babashka. So every
 index-touching `bb` task shells out to `clojure -M:run <cmd>`. Pure transforms
@@ -36,7 +36,7 @@ index-touching `bb` task shells out to `clojure -M:run <cmd>`. Pure transforms
 
 ## The note store is not shipped (code-only)
 
-This repo is **code-only** (ADR-014): the real `kb/` corpus is
+This repo is **code-only**: the real `kb/` corpus is
 built locally or on the deploy host from its source repo (`slayerlabs/slayer`),
 and `kb/` is gitignored. A fresh clone has no corpus — you build one by ingesting
 a source.
@@ -72,7 +72,7 @@ build the full corpus;
 (the gold set references real corpus node ids, so it is meaningful only with the
 real corpus present).
 
-## Enabling hybrid retrieval (local omlx, ADR-013)
+## Enabling hybrid retrieval (local omlx)
 
 The demo/preview embedder is the **local omlx** server (MLX on Apple Silicon),
 exposing an OpenAI-compatible `/v1/embeddings`. Start `omlx serve` with the
@@ -91,14 +91,14 @@ bb index:rebuild   # -> {... :embedded <n> :mode :hybrid}
 - **One runtime for both lanes.** Document vectors and query vectors must come
   from the same runtime + model — mixing runtimes silently degrades retrieval
   (cosine can fall below 0.2 for the same text). The dimension is pinned at 1024.
-- **Hosted embedder is Phase 2.** The hosted MVP is FTS-only (ADR-015); turning the
+- **Hosted embedder is Phase 2.** The hosted MVP is FTS-only; turning the
   vector lane on there repins to a Slayer-hosted embedder (TEI or a hosted API);
-  switching is just a re-embed + `bb index:rebuild`, no store change (ADR-013).
+  switching is just a re-embed + `bb index:rebuild`, no store change.
 
 ## Use it from Claude (MCP onboarding)
 
-**Skip the setup — use the hosted endpoint.** The public FTS-only MCP is live and open
-(ADR-015); no toolchain, no corpus, no token:
+**Skip the setup — use the hosted endpoint.** The public FTS-only MCP is live and open;
+no toolchain, no corpus, no token:
 
 ```sh
 claude mcp add --transport http slayer-kb https://prophet.aszc.dev/mcp
@@ -126,7 +126,7 @@ claude mcp get slayer-kb     # Status: ✔ Connected
 ```
 
 Five read tools are exposed (`search`, `get_node`, `traverse`, `neighbors`,
-`whats_new`); reads are open, there are no write tools (ADR-008). This build reads
+`whats_new`); reads are open, there are no write tools. This build reads
 MCP config via `claude mcp …`, not `claude_desktop_config.json`.
 
 ## Tooling

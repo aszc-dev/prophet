@@ -3,7 +3,7 @@
 Prophet exposes the Slayer knowledge base over MCP — five **read** tools: `search`
 (hybrid, cross-lingual: English queries retrieve Polish-titled nodes), `get_node`,
 `traverse`, `neighbors`, `whats_new`. Every result is provenance-pinned (a
-`source_url` to a commit-pinned GitHub blob). Read-only — no write tools (ADR-008).
+`source_url` to a commit-pinned GitHub blob). Read-only — no write tools.
 
 Each `search` hit also carries a `snippet` (additive, non-breaking field): on a
 lexical (FTS) match it is the matched span with the term delimited by `[ … ]`; on
@@ -13,10 +13,10 @@ you *why/where* a node matched before you `get_node` it.
 
 Two ways to connect:
 
-- **Hosted HTTP — live, open (ADR-015).** A public `https://prophet.aszc.dev/mcp`
+- **Hosted HTTP — live, open.** A public `https://prophet.aszc.dev/mcp`
   endpoint, FTS-only, no token. Jump to [Hosted HTTP](#hosted-http-live-open). This is
   the zero-setup path.
-- **Local stdio — demo/preview (ADR-013).** The section below; adds the vector lane via
+- **Local stdio — demo/preview.** The section below; adds the vector lane via
   a local omlx embedder.
 
 ## Local stdio (demo/preview)
@@ -49,7 +49,7 @@ Verify: `claude mcp get slayer-kb` → `Status: ✔ Connected`.
 # Hosted HTTP (live, open)
 
 > The hosted MVP is live at `https://prophet.aszc.dev/mcp` — public, read-only,
-> **open** (no token, no Origin allowlist; ADR-015). It is **FTS-only** (no embedder):
+> **open** (no token, no Origin allowlist). It is **FTS-only** (no embedder):
 > retrieval runs on FTS + exact-alias + graph; the vector lane is Phase 2. The
 > `Authorization: Bearer` lines below are shown only for when a deployment enables
 > `MCP_AUTH_TOKEN` — the hosted MVP needs none.

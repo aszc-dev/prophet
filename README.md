@@ -15,27 +15,20 @@ node and claim carries an exact provenance ref.
 
 ## Status
 
-- **Shipped:** v0 (Tier-A repo ingest → index → MCP read tools) and v0.5 (glossary
-  concept nodes, roamable Hugo web with provenance→GitHub links, backlinks,
-  ego-graphs, public/internal split).
-- **Hosted MVP (ADR-015):** a public, open, read-only HTTP MCP is live at
-  **`https://prophet.aszc.dev/mcp`** — FTS-only (no embedder), corpus rebuilt at boot
-  from the public `slayerlabs/slayer`. Connect any MCP client in one line (see
-  [Connect](#connect)); no token. The vector lane (a hosted embedder) is Phase 2.
-- **Demo/preview (ADR-013):** runs on macOS with the local **omlx** embedder and a
-  **stdio** MCP — build a corpus, `claude mcp add`, and go (see [Connect](#connect)).
-  Hosted online inference (the embedder) is deferred to Slayer.
-- **Pending:** v1 (Discord / Tier B), v1.5 (synthesis + write tools).
-- **Code-only repo.** The `kb/` corpus (≈157 nodes from `slayerlabs/slayer`) is
-  built locally or on the deploy host from its source repo `slayerlabs/slayer` —
-  it is **not shipped here** (see ADR-014 in [`docs/decisions.md`](docs/decisions.md)). With a corpus present, `bb stats` reports the
-  live node count and `bb eval:retrieval` the retrieval scorecard. (Figures are
-  regenerable, never transcribed.)
+- **Hosted:** a public, read-only HTTP MCP at **`https://prophet.aszc.dev/mcp`**, no
+  token. FTS + alias + graph, no vector lane. The corpus follows the public
+  `slayerlabs/slayer` repository.
+- **Local:** stdio MCP on macOS, with hybrid search when the **omlx** embedder runs
+ .
+- **Code-only repo.** The `kb/` corpus is built from its source and is not shipped
+  here. `bb stats` reports its size, `bb eval:retrieval` its retrieval
+  scorecard.
+- **Known limits** are listed per component in [`docs/`](docs/overview.md); ideas in
+  [`docs/roadmap.md`](docs/roadmap.md).
 
 The live MCP surface is exactly five **read** tools — `search`, `get_node`,
-`traverse`, `neighbors`, `whats_new`. There are no write tools (ADR-008). The
-demo/preview serves these over the **stdio** transport (`bb serve:mcp`; ADR-013); the
-hosted MVP serves them over **HTTP** (ADR-015). The **HTTP** transport is **stateless
+`traverse`, `neighbors`, `whats_new`. There are no write tools. They are
+served over **stdio** (`bb serve:mcp`) and **HTTP** (`bb serve:mcp-http`). The HTTP transport is **stateless
 Streamable HTTP**: JSON-RPC over `POST /mcp`, `GET /mcp` → 405 (no server-initiated
 stream), `GET /health` for liveness; it negotiates the client's
 `MCP-Protocol-Version` and supports optional `Origin` allowlisting
@@ -45,16 +38,13 @@ on the hosted MVP, which is open over public data.
 ## Architecture at a glance
 
 ```
-Tier A (web+repo) ─┐
-                   ├─► Ingest log ─► Heuristics+Extraction ─► Resolve+Link ─► Store(md+YAML)+Index ─► Synthesis ─┬─► MCP (LLM)
-Tier B (discord) ──┘   (append-only JSONL)   (dedup, segment,       (embed →          (SQLite FTS+vec)   (rollup,  └─► Web (public/internal)
-                                              local LLM)         attach / new node)                      recency)
+source repo ─► extract ─► resolve+link ─► store (md+YAML) ─► index (SQLite) ─┬─► MCP
+                                                                            └─► web
 ```
 
-Tier A (curated artifacts) is parsed deterministically into **anchor nodes** —
-almost no LLM. Tier B (firehose, planned) attaches as observations to those
-anchors. Synthesis and Tier B are planned (v1/v1.5). Full design:
-[`docs/architecture.md`](docs/architecture.md).
+Curated artifacts are parsed deterministically into linked nodes. Glossary concepts
+and a cited State summary are derived from the store. Details:
+[`docs/overview.md`](docs/overview.md).
 
 ## Quickstart
 
@@ -63,15 +53,14 @@ shipped, so build one from the bundled fixture. See
 [`docs/quickstart.md`](docs/quickstart.md):
 
 ```sh
-bb ingest:repo examples/sample-source   # build kb/ from a tiny demo source
-bb index:rebuild                         # derive kb.db from kb/
-bb search "DemoEval"                     # ranked nodes, each with a provenance ref
+bb ingest:repo examples/sample-source sample-source  # build kb/ from a tiny demo source
+bb index:rebuild                                     # derive kb.db from kb/
+bb search "DemoEval"                                 # ranked nodes, each with a provenance ref
 ```
 
 ## Connect
 
-**Hosted (open, no setup): one line, no token.** The public FTS-only endpoint is live
-(ADR-015):
+**Hosted (open, no setup): one line, no token.** The public FTS-only endpoint is live:
 
 ```sh
 claude mcp add --transport http slayer-kb https://prophet.aszc.dev/mcp
@@ -94,19 +83,19 @@ claude mcp add slayer-kb -s user \
 
 ## Self-host
 
-**Hosted MVP — single FTS-only container (current, ADR-015).** `docker-compose.yml`
+**Hosted MVP — single FTS-only container (current).** `docker-compose.yml`
 builds the `Dockerfile` image, rebuilds the corpus at boot from the public
 `slayerlabs/slayer`, and serves MCP-HTTP + the static web on one port. No embedder
 (vector lane inert), public and open. This is what runs at `prophet.aszc.dev`.
 
-**Demo/preview — macOS + omlx (ADR-013).** No containers: install the JVM/Clojure
+**Demo/preview — macOS + omlx.** No containers: install the JVM/Clojure
 toolchain, run the local omlx embedder, then ingest → index → serve over stdio for the
 **hybrid** (vector-enabled) experience. Full steps in
 [`docs/quickstart.md`](docs/quickstart.md).
 
 **Phase 2 — hosted embedder.** Turning the vector lane on (a CPU TEI sidecar or a hosted
 API) is deferred to Slayer; omlx is Apple-Silicon-only and cannot run in the Linux
-container (ADR-010, ADR-013).
+container.
 
 ## Repo map
 
@@ -115,17 +104,14 @@ container (ADR-010, ADR-013).
 | `src/prophet/` | Clojure source (adapters, extract, resolve, store, index, mcp) |
 | `kb/` | the note store (md+YAML) — source of truth; gitignored, built locally/on host |
 | `kb.db` | derived SQLite/vector index (rebuildable from `kb/`) |
-| `docs/` | design docs (architecture, data-contracts, ingest-repo, roadmap, decisions) |
+| `docs/` | one page per component |
 | `eval/` | retrieval gold set |
 | `examples/sample-source/` | tiny throwaway source for the quickstart |
 | `web/` | generated Hugo site (rebuildable) |
 | `bb.edn` / `deps.edn` | task runner + JVM deps |
 
-## Docs & governance
+## Docs
 
-- Design docs: [`docs/`](docs/) — start with
-  [architecture](docs/architecture.md) → [data-contracts](docs/data-contracts.md)
-  → [ingest-repo](docs/ingest-repo.md) → [roadmap](docs/roadmap.md) →
-  [decisions](docs/decisions.md).
+- [`docs/overview.md`](docs/overview.md): the system, with one page per component.
 - License: [MIT](LICENSE) (covers the code; `kb/` content is a separate question).
 - Security: [`SECURITY.md`](SECURITY.md).

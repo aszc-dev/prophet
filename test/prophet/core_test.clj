@@ -236,6 +236,53 @@
         (is (= "A lab." (:definition n)))
         (is (= ["old" "new"] (map :text (:observations n))))))))
 
+(defn- measured [sha value]
+  {:type :benchmark :title "demo-qa" :status :current :source_key "r:benchmark/demo-qa"
+   :provenance [{:source :git :ref (str "git:r@" sha ":results.jsonl")}]
+   :observations [{:date "" :ref (str "git:r@" sha ":results.jsonl#demo-qa/m1/acc")
+                   :kind :result :text (str "m1: acc " value)
+                   :data {:model "m1" :value value :n 100 :repo "Łab/M" :notes ["a" "b: {c}"]}}]})
+
+(defn- stored-observations []
+  (:observations (:node (first (store/all-notes)))))
+
+(defn- shown [obs]
+  (map (juxt #(get-in % [:data :value]) :ref :superseded_by) obs))
+
+(deftest structured-observation-roundtrips
+  (with-temp-kb
+    (fn []
+      (let [node (measured "s1" 0.5)
+            r1   (store/upsert! node)]
+        (is (= (map #(dissoc % :date) (:observations node))
+               (map #(dissoc % :date) (stored-observations))))
+        (is (re-find #"(?m)^  data: \{.*Łab/M" (slurp (:file r1))) "one greppable line")
+        (is (= :unchanged (:status (store/upsert! node))))
+        (is (= :unchanged (:status (store/upsert! (store/md->node (slurp (:file r1)))))))))))
+
+(deftest changed-measurement-supersedes-the-previous-one
+  (with-temp-kb
+    (fn []
+      (let [ref #(str "git:r@" % ":results.jsonl#demo-qa/m1/acc")]
+        (store/upsert! (measured "s1" 0.5))
+        (store/upsert! (measured "s2" 0.6))
+        (is (= [[0.5 (ref "s1") (ref "s2")]
+                [0.6 (ref "s2") nil]]
+               (shown (stored-observations))))
+        (testing "re-ingesting the same commit changes nothing"
+          (is (= :unchanged (:status (store/upsert! (measured "s2" 0.6))))))
+        (testing "a newer commit re-pins only the current measurement"
+          (store/upsert! (measured "s3" 0.6))
+          (is (= [[0.5 (ref "s1") (ref "s2")]
+                  [0.6 (ref "s3") nil]]
+                 (shown (stored-observations)))))
+        (testing "a value that returns is a new current measurement"
+          (store/upsert! (measured "s4" 0.5))
+          (is (= [[0.5 (ref "s1") (ref "s2")]
+                  [0.6 (ref "s3") (ref "s4")]
+                  [0.5 (ref "s4") nil]]
+                 (shown (stored-observations)))))))))
+
 (deftest reingest-dedupes-observations-across-shas
   ;; re-ingest at a moved HEAD must NOT accumulate the same fact pinned twice; the
   ;; freshest commit pin wins while genuinely new observations still append.

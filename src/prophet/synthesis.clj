@@ -74,10 +74,10 @@
                    (str "- [" ref "] " (cap text)))))
 
 (defn- selectable
-  "Observations eligible to become State claims: non-blank text with a ref, in
-   stable insertion order."
+  "Observations eligible to become State claims: not superseded, non-blank text with a
+   ref, in stable insertion order."
   [node]
-  (->> (:observations node)
+  (->> (remove :superseded_by (:observations node))
        (filter (fn [{:keys [ref text]}]
                  (and (seq (str/trim (str ref))) (seq (str/trim (str text))))))))
 

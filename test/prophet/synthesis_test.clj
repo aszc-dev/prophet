@@ -24,6 +24,13 @@
         "top-2 observations, verbatim, each with its ref")
     (is (not (str/includes? state "third")) "selection stops at the top-2")))
 
+(deftest superseded-observations-never-reach-state
+  (let [node {:type :experiment :title "T" :status :current
+              :observations [{:date "" :ref "git:slayer@s1:a#k" :kind :result :text "old"
+                              :superseded_by "git:slayer@s2:a#k"}
+                             {:date "" :ref "git:slayer@s2:a#k" :kind :result :text "new"}]}]
+    (is (= "- [git:slayer@s2:a#k] new" (:state (synthesis/synthesize-node node))))))
+
 (deftest already-filled-state-is-skipped
   ;; a node carrying extraction-derived State must not be clobbered
   (let [node {:type :page :title "T" :status :current :state "source summary"

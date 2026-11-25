@@ -7,6 +7,7 @@
             [clojure.string :as str]
             [clojure.walk :as walk]
             [clj-yaml.core :as yaml]
+            [clojure.data.json :as json]
             [prophet.util :as util]))
 
 (def ^:dynamic *kb-root*
@@ -25,6 +26,16 @@
   (reduce (fn [m k] (if (contains? node k) (assoc m k (get node k)) m))
           (array-map) fm-keys))
 
+(defn- render-data [data]
+  (json/write-str (into (sorted-map) data) :escape-unicode false :escape-slash false))
+
+(defn- render-observation [{:keys [date ref text kind data superseded_by]}]
+  (str "- " (when (seq (str date)) (str date " ")) "[" ref "] "
+       (when (and kind (seq (str (name kind)))) (str "{" (name kind) "} "))
+       text
+       (when data (str "\n  data: " (render-data data)))
+       (when superseded_by (str "\n  superseded_by: " superseded_by))))
+
 (defn- render-body [{:keys [definition state observations]}]
   (str "\n"
        (when (seq (str definition))
@@ -33,11 +44,7 @@
        "## State (synthesized — claims only from the observations below)\n\n"
        (or state "_pending synthesis_") "\n\n"
        "## Observations (append-only; every line carries a ref)\n\n"
-       (str/join "\n"
-                 (for [{:keys [date ref text kind]} observations]
-                   (str "- " (when (seq (str date)) (str date " ")) "[" ref "] "
-                        (when (and kind (seq (str (name kind)))) (str "{" (name kind) "} "))
-                        text)))
+       (str/join "\n" (map render-observation observations))
        "\n"))
 
 (defn node->md
@@ -54,6 +61,28 @@
 ;; trip byte-identical for kind-less observations (no spurious :kind key).
 (def ^:private obs-re #"^- (?:(\S+) )?\[([^\]]+)\] (?:\{([a-z]+)\} )?(.*)$")
 
+(def ^:private obs-attr-re #"^  (data|superseded_by): (.*)$")
+
+(defn- parse-observation [line]
+  (when-let [[_ date ref kind text] (re-matches obs-re line)]
+    (cond-> {:date date :ref ref :text text}
+      kind (assoc :kind (keyword kind)))))
+
+(defn- with-attribute [obs line]
+  (if-let [[_ attr value] (re-matches obs-attr-re line)]
+    (assoc obs (keyword attr) (if (= "data" attr)
+                                (json/read-str value :key-fn keyword)
+                                value))
+    obs))
+
+(defn- parse-observations [lines]
+  (reduce (fn [acc line]
+            (if-let [obs (parse-observation line)]
+              (conj acc obs)
+              (cond-> acc
+                (seq acc) (update (dec (count acc)) with-attribute line))))
+          [] lines))
+
 (defn md->node
   "Parse an on-disk note back into a node map (frontmatter + observations).
    Observations are read only from the `## Observations` section: synthesized State
@@ -64,11 +93,8 @@
         front    (yaml/parse-string fm :keywords true)
         obs-body (or (second (re-find #"(?s)\n## Observations[^\n]*\n(.*)$" (or body "")))
                      "")
-        obs      (->> (str/split-lines obs-body)
-                      (keep #(when-let [[_ date ref kind text] (re-matches obs-re %)]
-                               (cond-> {:date date :ref ref :text text}
-                                 kind (assoc :kind (keyword kind))))))]
-    (assoc front :observations (vec obs) :body (or body ""))))
+        obs      (parse-observations (str/split-lines obs-body))]
+    (assoc front :observations obs :body (or body ""))))
 
 ;; --- paths -----------------------------------------------------------------
 
@@ -140,22 +166,33 @@
 (defn- obs-identity
   "Identity of an observation for dedup: SHA-independent ref + date + text. The
    commit sha is provenance metadata, not part of what the observation says, so the
-   same fact re-ingested at a newer HEAD is the same observation."
-  [{:keys [ref date text]}]
-  [(ref-identity ref) (str date) text])
+   same fact re-ingested at a newer HEAD is the same observation. A structured
+   observation is identified by its data instead of its rendered text."
+  [{:keys [ref date text data superseded_by]}]
+  (if data
+    [(ref-identity ref) (canonical data) superseded_by]
+    [(ref-identity ref) (str date) text superseded_by]))
+
+(defn- reconcile
+  "An observation on disk as it stands after this pass: closed ones are left alone,
+   re-seen ones take the newest pin, and a measurement whose data changed is closed."
+  [fresh-by-identity fresh-data-by-ref {:keys [ref data superseded_by] :as obs}]
+  (or (when superseded_by obs)
+      (fresh-by-identity (obs-identity obs))
+      (when-let [successor (and data (fresh-data-by-ref (ref-identity ref)))]
+        (assoc obs :superseded_by (:ref successor)))
+      obs))
 
 (defn merge-observations
-  "Append-only union of observation lists, deduped by SHA-independent identity
-   (ref-without-sha + date + text). The same fact re-pinned at a newer commit
-   collapses to one — keeping the freshest pin — so re-ingest at a moved HEAD does
-   not accumulate duplicate observations. Genuinely new observations (different
-   text/location) are still preserved and appended; existing order
-   is kept."
+  "Append-only union of observation lists, deduped by `obs-identity`, existing order
+   kept. The same fact re-pinned at a newer commit collapses to the freshest pin. A
+   structured observation whose data changed under the same ref stays, marked
+   superseded by the new one."
   [existing-obs new-obs]
-  (let [fresh    (into {} (map (juxt obs-identity identity)) new-obs)
-        ;; re-pin existing observations to the latest ref when re-seen this pass
-        repinned (map (fn [o] (get fresh (obs-identity o) o)) existing-obs)]
-    (->> (concat repinned new-obs)
+  (let [by-identity (into {} (map (juxt obs-identity identity)) new-obs)
+        data-by-ref (into {} (comp (filter :data) (map (juxt (comp ref-identity :ref) identity)))
+                          new-obs)]
+    (->> (concat (map #(reconcile by-identity data-by-ref %) existing-obs) new-obs)
          (reduce (fn [[seen acc] o]
                    (let [k (obs-identity o)]
                      (if (seen k) [seen acc] [(conj seen k) (conj acc o)])))

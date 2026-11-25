@@ -14,7 +14,7 @@ nothing. Nothing is synthesized at query time.
 | `dataset`, `benchmark`, `concept` | 1 `definition`, up to 2 `meta` |
 | other, or none of those kinds present | first 2 observations |
 
-Within a kind, source order decides.
+Within a kind, source order decides. Superseded observations are never selected.
 
 A node with no observations stays pending. If a selected line's ref has no URL, the
 node also stays pending and is counted as `:orphan`.

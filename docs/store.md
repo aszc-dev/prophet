@@ -47,10 +47,24 @@ Kinds: `result`, `decision`, `method`, `config`, `meta`, `link`, `definition`.
 Observations from prose have no kind. Observations are read only from their own
 section, never from State.
 
+A measurement also carries its fields, on an indented line as JSON with sorted keys. A
+field the source leaves empty is `"unknown"`. A replaced measurement names the ref that
+replaced it:
+
+```
+- [git:lab@<sha1>:results.jsonl#piqa/m1/acc] {result} m1: acc 0.5
+  data: {"metric":"acc","model":"m1","n":100,"value":0.5}
+  superseded_by: git:lab@<sha2>:results.jsonl#piqa/m1/acc
+- [git:lab@<sha2>:results.jsonl#piqa/m1/acc] {result} m1: acc 0.6
+  data: {"metric":"acc","model":"m1","n":100,"value":0.6}
+```
+
 ## Writing a node
 
 1. Existing observations are kept and new ones appended. Two observations are the same
    when ref (ignoring the commit sha), date and text match; the newer ref is kept.
+   With `data`, they are the same when ref and data match. Different data under the same
+   ref marks the older one `superseded_by` the newer; it is not changed afterwards.
 2. An existing Definition is kept when the new version has none.
 3. `content_hash` covers type, title, status, provenance, links, moc, tags, aliases,
    definition and observations. If it is unchanged, nothing is written.
@@ -69,5 +83,7 @@ URL; the raw ref is still shown.
 
 ## Known limits
 
+- A measurement that disappears upstream stays current.
+- Search, the web and the glossary treat superseded observations like any other.
 - Rewriting a node drops its State; `bb synthesis:run` restores it.
 - The sha is part of `content_hash`, so any upstream commit updates every node.

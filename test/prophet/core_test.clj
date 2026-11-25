@@ -217,6 +217,25 @@
         (is (= #{"license: MIT" "Q9: 58.2"} (set (map :text (:observations n))))
             "card observation preserved, leaderboard observation appended")))))
 
+(deftest upsert-keeps-one-note-when-title-changes
+  (with-temp-kb
+    (fn []
+      (let [base {:type :source :status :current :source_key "r:README.md"
+                  :provenance [{:source :git :ref "git:r@s1:README.md"}]}
+            r1 (store/upsert! (assoc base :title "Versions 1.00-1.08" :definition "A lab."
+                                     :observations [{:date "" :ref "git:r@s1:README.md#a" :text "old"}]))
+            r2 (store/upsert! (assoc base :title "Versions 1.00-1.09"
+                                     :observations [{:date "" :ref "git:r@s2:README.md#a" :text "new"}]))
+            notes (store/all-notes)
+            n     (:node (first notes))]
+        (is (= :updated (:status r2)))
+        (is (= 1 (count notes)))
+        (is (= (:file r1) (:file r2)))
+        (is (= (:id (:node r1)) (:id n)))
+        (is (= "Versions 1.00-1.09" (:title n)))
+        (is (= "A lab." (:definition n)))
+        (is (= ["old" "new"] (map :text (:observations n))))))))
+
 (deftest reingest-dedupes-observations-across-shas
   ;; re-ingest at a moved HEAD must NOT accumulate the same fact pinned twice; the
   ;; freshest commit pin wins while genuinely new observations still append.

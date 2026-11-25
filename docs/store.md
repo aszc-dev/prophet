@@ -3,7 +3,8 @@
 The note store under `kb/`: one markdown file per node, YAML frontmatter plus body.
 It is not committed; it is built from sources.
 
-Path: `kb/<type>/<title-slug>-<last 8 of id>.md`.
+Path: `kb/<type>/<title-slug>-<last 8 of id>.md`, set when the note is created. A later
+title change keeps the file.
 
 ## Node
 
@@ -68,7 +69,5 @@ URL; the raw ref is still shown.
 
 ## Known limits
 
-- The file name contains the title. When a title changes upstream, a second file with
-  the same id appears and the next index rebuild fails on a duplicate key.
 - Rewriting a node drops its State; `bb synthesis:run` restores it.
 - The sha is part of `content_hash`, so any upstream commit updates every node.

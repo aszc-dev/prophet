@@ -73,7 +73,7 @@
 ;; --- paths -----------------------------------------------------------------
 
 (defn node-path
-  "Node -> its canonical File under *kb-root*: <type>/<slug>-<id-tail>.md."
+  "Node -> the File a new note is created at: <type>/<slug>-<id-tail>.md."
   [{:keys [id type title]}]
   (io/file *kb-root* (name type)
            (str (util/slug title) "-" (subs id (max 0 (- (count id) 8))) ".md")))
@@ -90,10 +90,10 @@
            (map (fn [f] {:file f :node (md->node (slurp f))}))))))
 
 (defn by-source-key
-  "Existing node for a natural source key, or nil. Keeps ULIDs stable across
+  "Existing {:file :node} for a natural source key, or nil. Keeps ULIDs stable across
    re-ingest without re-minting (the store, not a side table, is authoritative)."
   [source-key]
-  (some (fn [{:keys [node]}] (when (= (:source_key node) source-key) node))
+  (some (fn [note] (when (= (:source_key (:node note)) source-key) note))
         (all-notes)))
 
 ;; --- writing ---------------------------------------------------------------
@@ -103,9 +103,9 @@
    else derive one deterministically from the source key (so a regenerated store
    reproduces it), falling back to a random ULID only when there is
    no source key."
-  [node]
-  (if-let [existing (and (:source_key node) (by-source-key (:source_key node)))]
-    (assoc node :id (:id existing))
+  [node stored]
+  (if stored
+    (assoc node :id (:id (:node stored)))
     (assoc node :id (or (:id node)
                         (some-> (:source_key node) util/stable-ulid)
                         (util/ulid)))))
@@ -168,8 +168,9 @@
    meaningful payload skips no-op writes. Returns {:status :created|:updated|
    :unchanged :node :file}."
   [node]
-  (let [node     (ensure-id node)
-        file     (node-path node)
+  (let [stored   (some-> (:source_key node) by-source-key)
+        node     (ensure-id node stored)
+        file     (or (:file stored) (node-path node))
         existing (when (.exists file) (md->node (slurp file)))
         node     (cond-> node
                    existing (assoc :observations

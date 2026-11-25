@@ -283,6 +283,34 @@
                   [0.5 (ref "s4") nil]]
                  (shown (stored-observations)))))))))
 
+(defn- assessed [sha value flag]
+  (let [ref (str "git:r@" sha ":results.jsonl#demo-qa/m1/acc")]
+    (update (measured sha value) :observations conj
+            {:date "" :ref (str ref "/assessment") :kind :assessment
+             :text (str "m1: " flag) :data {:review_flag flag}})))
+
+(defn- replacements []
+  (keep (fn [{:keys [kind superseded_by]}] (when superseded_by [kind superseded_by]))
+        (stored-observations)))
+
+(deftest measurement-and-assessment-are-replaced-independently
+  (with-temp-kb
+    (fn []
+      (store/upsert! (assessed "s1" 0.5 "do_sprawdzenia"))
+      (testing "a changed assessment leaves the measurement current"
+        (store/upsert! (assessed "s2" 0.5 "ok"))
+        (is (= [[:assessment "git:r@s2:results.jsonl#demo-qa/m1/acc/assessment"]]
+               (replacements))))
+      (testing "a changed value leaves the assessment current"
+        (store/upsert! (assessed "s3" 0.6 "ok"))
+        (is (= [[:result "git:r@s3:results.jsonl#demo-qa/m1/acc"]
+                [:assessment "git:r@s2:results.jsonl#demo-qa/m1/acc/assessment"]]
+               (replacements))))
+      (is (= [{:review_flag "ok"}]
+             (keep #(when (and (= :assessment (:kind %)) (not (:superseded_by %))) (:data %))
+                   (stored-observations))))
+      (is (= :unchanged (:status (store/upsert! (assessed "s3" 0.6 "ok"))))))))
+
 (deftest reingest-dedupes-observations-across-shas
   ;; re-ingest at a moved HEAD must NOT accumulate the same fact pinned twice; the
   ;; freshest commit pin wins while genuinely new observations still append.

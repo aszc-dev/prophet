@@ -1,6 +1,7 @@
 (ns prophet.extract.records
-  "Measurement rows (JSONL) -> one node per group, with one structured observation
-   per row. A row's identity is its declared key, never its position in the file."
+  "Measurement rows (JSONL) -> one node per group, with the structured observations
+   its spec declares per row or per group. A row's identity is its declared key,
+   never its position in the file."
   (:require [clojure.data.json :as json]
             [clojure.string :as str]))
 
@@ -18,14 +19,30 @@
   (when-let [dups (seq (keep (fn [[k n]] (when (< 1 n) k)) (frequencies ks)))]
     (throw (ex-info "Duplicate record key" {:path path :keys (vec dups)}))))
 
-(defn- row->observation [{:keys [kind tmpl tmpl-fields fields] :as spec} ref row]
-  {:date ""
-   :ref  (str ref "#" (record-key spec row))
-   :kind kind
-   :text (apply format tmpl (map #(known (get row %)) tmpl-fields))
-   :data (into {} (map (juxt identity #(known (get row %)))) fields)})
+(defn- shown [v] (if (sequential? v) (str/join "; " v) (known v)))
 
-(defn- group->node [{:keys [node-type moc aliases] :as spec} {:keys [ref meta]} [group rows]]
+(defn- field-data [{:keys [fields]} row]
+  (into {} (map (juxt identity #(known (get row %)))) fields))
+
+(defn- assert-agreement! [observation-spec group rows]
+  (let [variants (distinct (map #(field-data observation-spec %) rows))]
+    (when (next variants)
+      (throw (ex-info "Conflicting group fields" {:group group :variants (vec variants)})))))
+
+(defn- row->observation [{:keys [kind anchor tmpl tmpl-fields] :as observation-spec} ref subject row]
+  {:date ""
+   :ref  (str ref "#" subject (when anchor (str "/" anchor)))
+   :kind kind
+   :text (str/trimr (apply format tmpl (map #(shown (get row %)) tmpl-fields)))
+   :data (field-data observation-spec row)})
+
+(defn- group->observations [spec ref group rows {:keys [per] :as observation-spec}]
+  (case per
+    :row   (map #(row->observation observation-spec ref (record-key spec %) %) rows)
+    :group (do (assert-agreement! observation-spec group rows)
+               [(row->observation observation-spec ref group (first rows))])))
+
+(defn- group->node [{:keys [node-type moc aliases observations] :as spec} {:keys [ref meta]} [group rows]]
   {:type         node-type
    :title        group
    :status       :current
@@ -37,7 +54,7 @@
    :provenance   [{:source :git :ref ref}]
    :links        {}
    :link_hints   {}
-   :observations (mapv #(row->observation spec ref %) rows)})
+   :observations (into [] (mapcat #(group->observations spec ref group rows %)) observations)})
 
 (defn extract
   "RawItem (kind :records) + its spec -> seq of nodes."

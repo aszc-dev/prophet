@@ -43,7 +43,8 @@ Types in use: `bb stats`. Absent State shows `_pending synthesis_`.
 
 `- <date>? [<ref>] {<kind>}? <text>`
 
-Kinds: `result`, `decision`, `method`, `config`, `meta`, `link`, `definition`.
+Kinds: `result`, `assessment`, `decision`, `method`, `config`, `meta`, `link`,
+`definition`.
 Observations from prose have no kind. Observations are read only from their own
 section, never from State.
 
@@ -58,6 +59,22 @@ replaced it:
 - [git:lab@<sha2>:results.jsonl#piqa/m1/acc] {result} m1: acc 0.6
   data: {"metric":"acc","model":"m1","n":100,"value":0.6}
 ```
+
+What the source says about a measurement is an `assessment`, not a field of the
+`result`. Its ref is the ref of what it assesses plus `/assessment`: the measurement's,
+or the benchmark's when it covers all its measurements. It has `data` and is replaced
+like a measurement. A changed assessment leaves the measurement current, and a changed
+measurement leaves the assessment current:
+
+```
+- [git:lab@<sha1>:results.jsonl#piqa/assessment] {assessment} piqa: CodeSOTA verified
+  data: {"codesota_status":"verified"}
+- [git:lab@<sha1>:results.jsonl#piqa/m1/acc/assessment] {assessment} m1 acc: review ok.
+  data: {"review_flag":"ok","review_notes":[]}
+```
+
+Lists in `data` are joined with `; ` in the text. A measurement's assessment is written
+even when there is nothing to flag.
 
 ## Writing a node
 

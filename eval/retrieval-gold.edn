@@ -151,16 +151,20 @@
   :lang :pl :expect #{"benchmarks-fabryka-ai:benchmark/arc-easy" "benchmarks-fabryka-ai:benchmark/lambada" "benchmarks-fabryka-ai:benchmark/piqa" "benchmarks-fabryka-ai:benchmark/winogrande"}
   :expect-fail true
   :note "status of the protocol, not of a model"
-  :answer [{:kind :result :codesota_status "verified" :benchmarks #{"arc-easy" "lambada" "piqa" "winogrande"}}]}
+  :answer [{:kind :assessment :anchor "arc-easy/assessment" :codesota_status "verified"}
+            {:kind :assessment :anchor "lambada/assessment" :codesota_status "verified"}
+            {:kind :assessment :anchor "piqa/assessment" :codesota_status "verified"}
+            {:kind :assessment :anchor "winogrande/assessment" :codesota_status "verified"}]}
  {:q "Czy wynik Slayera 1B na MedMCQA jest wiarygodny?"
   :lang :pl :expect #{"benchmarks-fabryka-ai:benchmark/medmcqa"}
   :expect-fail true
   :note "sources disagree; both are shown"
-  :answer [{:kind :result :model "slayer1b-1.08" :review_flag "ok"}
+  :answer [{:kind :assessment :anchor "medmcqa/slayer1b-1.08/acc/full-run-2026-11/float32, one BOS/assessment" :review_flag "ok"}
             {:kind :status :source "research/STATUS.md" :text "do sprawdzenia"}]}
  {:q "Jak Slayer 1B wypada po polsku na MultiBLiMP?"
   :lang :pl :expect #{"benchmarks-fabryka-ai:benchmark/multiblimp-pl"}
   :expect-fail true
   :note "reference not reproduced, possible leak"
-  :answer [{:kind :result :model "slayer1b-1.09-k70000" :value 98.16625916870416 :codesota_status "needs-reference-check"}
+  :answer [{:kind :result :model "slayer1b-1.09-k70000" :value 98.16625916870416}
+            {:kind :assessment :anchor "multiblimp-pl/assessment" :codesota_status "needs-reference-check"}
             {:kind :result :model "bielik-1.5b-v3" :value 94.4682 :tolerance 0.0001}]}]

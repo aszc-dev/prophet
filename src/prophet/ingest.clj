@@ -13,6 +13,7 @@
             [prophet.extract.json :as ejson]
             [prophet.extract.doc :as doc]
             [prophet.extract.leaderboard :as leaderboard]
+            [prophet.extract.records :as records]
             [prophet.resolve.link :as resolve]
             [prophet.store.node :as store]))
 
@@ -45,6 +46,8 @@
 (defmethod extract-for :json [item cfg]
   (ejson/extract item (get-in cfg [:json-specs (get-in item [:meta :path])])))
 (defmethod extract-for :leaderboard [item _] (leaderboard/extract item))
+(defmethod extract-for :records [item cfg]
+  (records/extract item (get-in cfg [:records-specs (get-in item [:meta :path])])))
 (defmethod extract-for :default [_ _] nil)
 
 (defn- norm [s] (some-> s str str/lower-case str/trim))

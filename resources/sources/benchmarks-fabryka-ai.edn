@@ -1,0 +1,35 @@
+;; Per-repo ingest config for `slayerlabs/benchmarks-fabryka-ai`: one JSONL row per
+;; measurement, grouped into one benchmark note per benchmark id.
+{:github "slayerlabs/benchmarks-fabryka-ai"
+
+ :shortname "benchmarks-fabryka-ai"
+
+ :kind-rules
+ [["benchmarks/results/results.jsonl" :records]]
+
+ :records-specs
+ {"benchmarks/results/results.jsonl"
+  {:node-type    :benchmark
+   :group-by     :benchmark
+   :moc          ["ewaluacja"]
+   :aliases      [:benchmark :legacy_id]
+   :key          [:benchmark :model :metric :protocol :variant]
+   :observations
+   [{:kind        :result
+     :per         :row
+     :tmpl        "%s: %s %s ± %s (n=%s, %s)"
+     :tmpl-fields [:model :metric :value :se :n :protocol]
+     :fields      [:model :repo :revision :metric :value :se :n :unit :higher_is_better
+                   :protocol :variant]}
+    {:kind        :assessment
+     :per         :group
+     :anchor      "assessment"
+     :tmpl        "%s: CodeSOTA %s"
+     :tmpl-fields [:benchmark :codesota_status]
+     :fields      [:codesota_status]}
+    {:kind        :assessment
+     :per         :row
+     :anchor      "assessment"
+     :tmpl        "%s %s: review %s. %s"
+     :tmpl-fields [:model :metric :review_flag :review_notes]
+     :fields      [:review_flag :review_notes]}]}}}

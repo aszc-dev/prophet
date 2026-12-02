@@ -21,6 +21,7 @@ unknown name is an error. `bb fitness:sources` fails if a source name appears in
 | `:github` | `org/repo` used to build source URLs; optional |
 | `:kind-rules` | Ordered `[glob kind]` pairs; the first match wins |
 | `:json-specs` | Field mapping per JSON path |
+| `:records-specs` | Grouping, record key and observations per JSONL path |
 
 Files that match no rule are skipped. `:code` and `:data` are recognized but produce
 nothing.
@@ -40,6 +41,7 @@ Adapters hand over this shape and nothing source-specific beyond it.
 | kind | Output |
 |---|---|
 | `json` | One node per record, fields mapped by `:json-specs` |
+| `records` | One node per group of JSONL rows; each row is a `result`, what the source says about it an `assessment` ([store.md](store.md)) |
 | `leaderboard` | Observations attached to the benchmark with a matching title or alias |
 | `doc` | One `source` node per markdown file. Title is the frontmatter title, H1 or file name. The lead paragraph becomes a `definition` observation; each H2/H3 becomes one |
 | `page` | One node per file; type and MOC come from `content/<section>/` |

@@ -57,3 +57,20 @@
               "source_keys use the config shortname")
           (is (not-any? #(str/starts-with? % "slayer-fixture:") keys)
               "the clone-dir basename must not leak into source_keys"))))))
+
+(deftest benchmark-results-become-benchmark-nodes
+  (let [tmp (str (io/file (System/getProperty "java.io.tmpdir")
+                          (str "prophet-bfa-" (System/nanoTime))))]
+    (binding [embed/*disabled* true
+              store/*kb-root* tmp]
+      (ingest/ingest-repo! "test/resources/benchmarks-fixture" "benchmarks-fabryka-ai")
+      (let [nodes (map :node (store/all-notes))]
+        (is (= #{"benchmarks-fabryka-ai:benchmark/ifeval"
+                 "benchmarks-fabryka-ai:benchmark/piqa"}
+               (set (map :source_key nodes))))
+        (is (= 2 (->> nodes
+                      (filter #(= "piqa" (:title %)))
+                      first
+                      :observations
+                      (filter #(= "result" (name (:kind %))))
+                      count)))))))

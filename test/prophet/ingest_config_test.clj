@@ -100,3 +100,9 @@
     (is (= :doc (repo/classify rules "docs/20-Decyzje/D-DEC2-Fokus-Na-Slayerze.md")))
     (is (= :doc (repo/classify rules "benchmarks/d3-skladnia-v3/README.md")))
     (is (nil? (repo/classify rules "benchmarks/d3-skladnia-v3/items.jsonl")))))
+
+(deftest every-micro-models-markdown-file-is-knowledge
+  (let [rules (:kind-rules (ingest/load-config "micro-models"))]
+    (is (= :doc (repo/classify rules "README.md")))
+    (is (= :doc (repo/classify rules "obsidian-experts/docs/Wyniki.md")))
+    (is (nil? (repo/classify rules "music-experts/src/train.py")))))

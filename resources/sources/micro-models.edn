@@ -1,0 +1,8 @@
+;; Per-repo ingest config for `slayerlabs/micro-models`: small models trained from
+;; scratch, with the dialectic research notes and evaluation reports behind them.
+{:github "slayerlabs/micro-models"
+
+ :shortname "micro-models"
+
+ :kind-rules
+ [["**/*.md" :doc]]}

@@ -12,9 +12,11 @@ nothing. Nothing is synthesized at query time.
 |---|---|
 | `experiment`, `axis` | up to 3 `result`, 1 `decision`, 1 `method` |
 | `dataset`, `benchmark`, `concept` | 1 `definition`, up to 2 `meta` |
-| other, or none of those kinds present | first 2 observations |
+| other, or none of those kinds present | first 2 observations that are not `result` or `assessment` |
 
-Within a kind, source order decides. Superseded observations are never selected.
+Within a kind, source order decides. Outside a type's plan, `result` and `assessment`
+observations are never selected: their order is the order of rows in the source file,
+so a benchmark with only measurements stays pending. Superseded observations are never selected.
 
 A node with no observations stays pending. If a selected line's ref has no URL, the
 node also stays pending and is counted as `:orphan`.

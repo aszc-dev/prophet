@@ -34,6 +34,11 @@
    insertion order."
   2)
 
+(def ^:private measurement-kinds
+  "Row-shaped observations: their order is the source file's, not salience, so the
+   insertion-order fallback never selects them."
+  #{:result :assessment})
+
 (def ^:private state-line-cap
   "State display is bounded per claim (decisions/results can be long verbatim
    prose). The observation stays full on disk; only the State line is capped."
@@ -90,7 +95,10 @@
         by-k (fn [k] (filter #(= k (some-> (:kind %) keyword)) obs))]
     (if-let [picked (and plan (seq (mapcat (fn [[k n]] (take n (by-k k))) plan)))]
       (vec picked)
-      (vec (take fallback-claims obs)))))
+      (->> obs
+           (remove #(measurement-kinds (some-> (:kind %) keyword)))
+           (take fallback-claims)
+           vec))))
 
 (defn- extractive
   "Extractive State for one node. Returns {:status ... :node node' [:state s]}:

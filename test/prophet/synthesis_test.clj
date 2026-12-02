@@ -24,6 +24,13 @@
         "top-2 observations, verbatim, each with its ref")
     (is (not (str/includes? state "third")) "selection stops at the top-2")))
 
+(deftest measurements-are-not-picked-by-position
+  (let [node {:type :benchmark :title "piqa" :status :current
+              :observations [{:date "" :ref "git:slayer@s:r.jsonl#piqa/m1/acc" :kind :result :text "m1: acc 0.5"}
+                             {:date "" :ref "git:slayer@s:r.jsonl#piqa/m2/acc" :kind :result :text "m2: acc 0.6"}
+                             {:date "" :ref "git:slayer@s:r.jsonl#piqa/assessment" :kind :assessment :text "piqa: verified"}]}]
+    (is (= :pending (:status (synthesis/synthesize-node node))))))
+
 (deftest superseded-observations-never-reach-state
   (let [node {:type :experiment :title "T" :status :current
               :observations [{:date "" :ref "git:slayer@s1:a#k" :kind :result :text "old"

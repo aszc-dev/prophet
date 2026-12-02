@@ -147,3 +147,28 @@
         "a whole-word highlight is preserved")
     (is (= "foo-bar baz" (demask "foo-[bar] baz")) "hyphenated-identifier highlight unwrapped")
     (is (nil? (demask nil)) "nil-safe")))
+
+(deftest a-derived-node-never-outranks-the-node-that-defines-it
+  (let [dir (str (System/getProperty "java.io.tmpdir") "/kb-derived-" (System/nanoTime))
+        db  (str dir ".db")]
+    (binding [store/*kb-root* dir
+              query/*db-path* db
+              embed/*disabled* true]
+      (try
+        (let [ds      (:node (store/upsert!
+                              {:type :benchmark :title "Lorem-200" :status :current
+                               :source_key "r:data/lorem.json#lorem"
+                               :provenance [{:source :git :ref "git:r@s:data/lorem.json"}]
+                               :observations [{:date "" :ref "git:r@s:data/lorem.json"
+                                               :text "translation benchmark"}]}))
+              concept (:node (store/upsert!
+                              {:type :concept :title "Lorem" :status :draft
+                               :source_key "glossary:term:lorem" :aliases ["Lorem"]
+                               :provenance [{:source :git :ref "git:r@s:data/lorem.json"}]
+                               :links {:defined-by [(:id ds)] :mentions [(:id ds)]}
+                               :observations [{:date "" :ref "git:r@s:data/lorem.json"
+                                               :text "Lorem Lorem Lorem translation"}]}))]
+          (schema/rebuild! db)
+          (let [ids (mapv :id (query/search "Lorem"))]
+            (is (< (.indexOf ids (:id ds)) (.indexOf ids (:id concept))))))
+        (finally (rm-rf dir) (.delete (io/file db)))))))

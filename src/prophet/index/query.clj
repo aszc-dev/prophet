@@ -89,6 +89,35 @@
                     acc (map-indexed vector ids)))
           {} lanes))
 
+(defn- definers-of
+  "{derived-id #{defining-id}} for the given ids, from `defined-by` links."
+  [conn ids]
+  (if (empty? ids)
+    {}
+    (->> (q conn "select src_id, dst_id from links
+                  where rel = 'defined-by' and src_id in (select value from json_each(?))"
+            (str "[" (str/join "," (map #(str "\"" % "\"") ids)) "]"))
+         (reduce (fn [m {:keys [src_id dst_id]}] (update m src_id (fnil conj #{}) dst_id)) {}))))
+
+(defn- derived-below
+  "Reorder ranked ids so a derived node follows every node that defines it and is
+   in the list: a glossary concept copies its definers' text, so it must not push
+   its own source down."
+  [ids definers]
+  (let [present (set ids)
+        waits   (into {} (keep (fn [id] (when-let [ds (seq (filter present (definers id)))]
+                                          [id (set ds)])))
+                      ids)]
+    (loop [todo ids, seen #{}, held [], out []]
+      (if-let [[id & more] (seq todo)]
+        (if (every? seen (waits id))
+          (let [seen  (conj seen id)
+                ready (filterv #(every? seen (waits %)) held)]
+            (recur more (into seen ready) (filterv (complement (set ready)) held)
+                   (-> out (conj id) (into ready))))
+          (recur more seen (conj held id) out))
+        (into out held)))))
+
 (defn- head-snippet
   "Undelimited fallback snippet for a hit with no FTS span (alias/vec-only lane):
    the head of the node's indexed body (state + observations). No match markers —
@@ -195,7 +224,8 @@
                            {:w *w-title* :ids (or title-ids [])}
                            {:w *w-fts*   :ids (mapv :node_id fts-rows)}
                            {:w *w-vec*   :ids (or vec-ids [])}])
-           fused-ids (->> fused (sort-by (fn [[id s]] [(- s) id])) (mapv key))
+           fused-ids (->> fused (sort-by (fn [[id s]] [(- s) id])) (mapv key)
+                          (#(derived-below % (definers-of conn %))))
            top-ids   (rerank-top conn query fused-ids limit)
            meta      (node-meta conn top-ids fts-rows)
            prov      (provenance-for conn top-ids)]

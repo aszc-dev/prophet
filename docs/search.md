@@ -33,6 +33,10 @@ Four lanes each return a ranked list, pooled at `max(40, 4 × limit)`:
 They are fused by Reciprocal Rank Fusion: a node scores the sum of
 `weight / (10 + rank)`. Ties break by id. Query words are joined with OR.
 
+A node with `defined-by` links (a glossary concept) is then moved to just after the
+last of its definers that is in the list, so it never ranks above the nodes it copies
+its text from. Its score is unchanged.
+
 Each hit has id, title, type, status, score, provenance, `source_url` and a snippet.
 A full-text match is shown with `[ ]` around matched words, unless the match sits
 inside a URL or identifier. Other hits show the first 180 characters of the body.

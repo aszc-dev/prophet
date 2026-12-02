@@ -90,16 +90,11 @@
   :lang :pl :expect #{"slayer:BIELIK_RECIPE_NOTES.md" "slayer:DATA_LINEAGE.md"}
   :note "Xavier — confirmed hit; recon + lineage"}
 
- ;; --- external-agent feedback (Xavier): gold-negative, known-failing --------
- ;; The agent searched for composition of small models and got the harness-bug
- ;; experiment (#harness-binary-artifact) instead — FTS keyword overlap on
- ;; "modeli". There is no dedicated composition-of-small-models node yet (a corpus
- ;; coverage gap); V3_DISTILL_SCENARIO is the nearest adjacent research node.
- ;; Gated to the vector lane / a future node — do NOT re-rank FTS to chase this.
+ ;; --- external-agent feedback (Xavier): composition of small models -----------
  {:q "kompozycja małych modeli"
-  :lang :pl :expect #{"slayer:V3_DISTILL_SCENARIO.md"}
-  :expect-fail true
-  :note "Xavier miss: returns #harness-binary-artifact; coverage gap + FTS overlap"}
+  :lang :pl :expect #{"micro-models:music-experts/docs/Badania/2026-06-20_kompozycja-malych-modeli/00-Cele/KMC1-Cel-Kompozycja-Malych-Modeli.md"
+                      "micro-models:music-experts/docs/Badania/2026-06-20_kompozycja-malych-modeli/Kompozycja-INDEX.md"}
+  :note "Xavier — the dialectic notes in micro-models"}
 
  ;; --- lab measurements: known-failing until the source is ingested ----------
  ;; :answer lists the records a correct reply rests on; only ranking is scored today.

@@ -1,0 +1,11 @@
+;; Per-repo ingest config for `slayerlabs/fabryka-track`: the experiment tracker's
+;; documentation, its internal leaderboard and the research goals it serves.
+{:github "slayerlabs/fabryka-track"
+
+ :shortname "fabryka-track"
+
+ :kind-rules
+ [["README*.md"                  :doc]
+  ["docs/**/*.md"                :doc]
+  ["leaderboard/**/*.md"         :doc]
+  ["src/**/static/*.md"          :doc]]}

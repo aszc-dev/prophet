@@ -84,3 +84,12 @@
     (is (nil? (repo/classify rules "AGENTS.md")))
     (testing "per-study recipes wait until ranking can tell them from the benchmark"
       (is (nil? (repo/classify rules "research/studies/2026-10-lm-eval-benchmarks/benchmarks/piqa/RECIPE.md"))))))
+
+(deftest track-docs-and-research-goal-are-knowledge-but-agent-and-test-files-are-not
+  (let [rules (:kind-rules (ingest/load-config "fabryka-track"))]
+    (is (= :doc (repo/classify rules "README.md")))
+    (is (= :doc (repo/classify rules "docs/fast-ladder.md")))
+    (is (= :doc (repo/classify rules "leaderboard/results/RESULTS.md")))
+    (is (= :doc (repo/classify rules "src/fabryka_track/static/goal-250m.md")))
+    (is (nil? (repo/classify rules "AGENTS.md")))
+    (is (nil? (repo/classify rules "tests/fixtures/datasheet-real.md")))))

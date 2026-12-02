@@ -1,0 +1,8 @@
+;; Per-repo ingest config for `slayerlabs/Probierz`: contamination-checked Polish
+;; benchmarks, their measurement method, decisions and evaluation reports.
+{:github "slayerlabs/Probierz"
+
+ :shortname "probierz"
+
+ :kind-rules
+ [["**/*.md" :doc]]}

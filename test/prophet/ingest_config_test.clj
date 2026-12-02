@@ -93,3 +93,10 @@
     (is (= :doc (repo/classify rules "src/fabryka_track/static/goal-250m.md")))
     (is (nil? (repo/classify rules "AGENTS.md")))
     (is (nil? (repo/classify rules "tests/fixtures/datasheet-real.md")))))
+
+(deftest every-probierz-markdown-file-is-knowledge
+  (let [rules (:kind-rules (ingest/load-config "probierz"))]
+    (is (= :doc (repo/classify rules "README.md")))
+    (is (= :doc (repo/classify rules "docs/20-Decyzje/D-DEC2-Fokus-Na-Slayerze.md")))
+    (is (= :doc (repo/classify rules "benchmarks/d3-skladnia-v3/README.md")))
+    (is (nil? (repo/classify rules "benchmarks/d3-skladnia-v3/items.jsonl")))))

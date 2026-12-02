@@ -6,8 +6,13 @@ Reads a source repository and produces nodes for the store.
 bb ingest:repo <repo-path> <config-name>
 ```
 
-`bb ingest:slayer` first fast-forwards `$SLAYER_SRC` to `origin/main` and stops if it
-cannot. `bb dev:reingest` then also runs glossary, synthesis and the index rebuild.
+`bb ingest:sources` ingests every repository listed in `resources/sources.edn`. Each
+entry names its config and git URL, optionally a `:branch` (default `main`) and a
+`:dir-env`: an environment variable pointing at an existing local clone. Without one,
+the clone lives in `$PROPHET_SOURCES_DIR` (default `~/.cache/prophet/sources`)
+under the config name. A missing clone is cloned; a present one is fast-forwarded, and
+the command stops if it cannot. `bb dev:reingest` then also runs glossary, synthesis and
+the index rebuild.
 
 ## Source config
 

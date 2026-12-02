@@ -1,0 +1,9 @@
+;; Source repositories ingested by `bb ingest:sources`, each with its config in
+;; resources/sources/<config>.edn. :dir-env names an environment variable that
+;; points at an existing local clone; without it the clone lives in the cache.
+[{:config "slayer"                :git "https://github.com/slayerlabs/slayer"
+  :dir-env "SLAYER_SRC"}
+ {:config "benchmarks-fabryka-ai" :git "https://github.com/slayerlabs/benchmarks-fabryka-ai"}
+ {:config "fabryka-track"         :git "https://github.com/slayerlabs/fabryka-track"}
+ {:config "probierz"              :git "https://github.com/slayerlabs/Probierz"}
+ {:config "micro-models"          :git "https://github.com/slayerlabs/micro-models"}]

@@ -1,7 +1,8 @@
 ;; Babashka task runner. The index layer requires the JVM (sqlite-vec cannot load
 ;; under Babashka — see docs/overview.md), so index-touching tasks shell out
 ;; to `clojure -M:run`. Pure transforms and adapters can run under either runtime.
-{:tasks
+{:paths ["src" "resources"]
+ :tasks
  {:requires ([babashka.process :as p]
              [clojure.string :as str])
 
@@ -23,17 +24,23 @@
   {:doc "Incremental ingest of a source repo into kb/ — clojure -M:run ingest-repo <repo-path>"
    :task (apply p/shell "clojure" "-M:run" "ingest-repo" *command-line-args*)}
 
-  ingest:slayer
-  {:doc "Freshness-guaranteed ingest: fast-forward SLAYER_SRC to origin/main, then ingest into kb/. Fails loudly (no stale ingest) if the source can't fast-forward (dirty, diverged, or offline)."
-   :task (let [src (or (System/getenv "SLAYER_SRC")
-                       (throw (ex-info "SLAYER_SRC is not set — point it at your local slayer clone (e.g. in .env)" {})))]
-           (p/shell "git" "-C" src "fetch" "--quiet" "origin")
-           (p/shell "git" "-C" src "merge" "--ff-only" "origin/main")
-           (p/shell "clojure" "-M:run" "ingest-repo" src "slayer"))}
+  ingest:sources
+  {:doc "Freshness-guaranteed ingest of every source in resources/sources.edn: clone it, or fast-forward its clone, then ingest into kb/. Stops at the first source that cannot fast-forward (dirty, diverged, or offline)."
+   :requires ([babashka.fs :as fs]
+              [prophet.sources :as sources])
+   :task (let [env   (into {} (System/getenv))
+               cache (or (System/getenv "PROPHET_SOURCES_DIR")
+                         (str (fs/home) "/.cache/prophet/sources"))]
+           (doseq [{:keys [config] :as source} (sources/listed)
+                   :let [dir (sources/source-dir source env cache)]]
+             (println "source:" config "->" dir)
+             (doseq [cmd (sources/sync-commands source dir (fs/exists? dir))]
+               (apply p/shell cmd))
+             (p/shell "clojure" "-M:run" "ingest-repo" dir config)))}
 
   dev:reingest
-  {:doc "Full always-fresh reingest: ingest:slayer (pull + ingest) -> glossary:build -> synthesis:run -> index:rebuild. Every run reflects the latest slayer; aborts rather than building on stale data."
-   :task (do (run 'ingest:slayer)
+  {:doc "Full always-fresh reingest: ingest:sources (pull + ingest) -> glossary:build -> synthesis:run -> index:rebuild. Every run reflects the latest sources; aborts rather than building on stale data."
+   :task (do (run 'ingest:sources)
              (run 'glossary:build)
              (run 'synthesis:run)
              (run 'index:rebuild))}

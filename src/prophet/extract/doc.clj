@@ -9,11 +9,22 @@
   (some->> (str/split-lines (or body ""))
            (some #(second (re-matches #"#\s+(.*)" %)))))
 
+(defn- lenient-frontmatter
+  "Like `c/split-frontmatter`, but a block that is not valid YAML is dropped with a
+   warning: a doc stays useful without its frontmatter."
+  [body path]
+  (try
+    (c/split-frontmatter body)
+    (catch Exception e
+      (binding [*out* *err*]
+        (println "doc: frontmatter is not valid YAML, ignored:" path "-" (ex-message e)))
+      [nil (second (c/frontmatter-block body))])))
+
 (defn extract
   "RawItem (kind :doc) -> [node]."
   [{:keys [body ref meta]}]
   (let [path  (:path meta)
-        [front prose] (c/split-frontmatter body)
+        [front prose] (lenient-frontmatter body path)
         body* (or prose body)
         secs  (c/sections body*)
         intro (some #(when (nil? (:heading %)) (:text %)) secs)

@@ -4,11 +4,18 @@
   (:require [clojure.string :as str]
             [clj-yaml.core :as yaml]))
 
+(defn frontmatter-block
+  "Split a source markdown file into [frontmatter-text body], or nil when there is
+   no `--- ... ---` block."
+  [^String content]
+  (when-let [[_ fm body] (re-matches #"(?s)\s*---\n(.*?)\n---\n?(.*)" content)]
+    [fm body]))
+
 (defn split-frontmatter
   "Split a source markdown file into [frontmatter-map body]. Returns [nil body]
    when there is no `--- ... ---` block."
   [^String content]
-  (if-let [[_ fm body] (re-matches #"(?s)\s*---\n(.*?)\n---\n?(.*)" content)]
+  (if-let [[fm body] (frontmatter-block content)]
     [(yaml/parse-string fm :keywords true) body]
     [nil content]))
 

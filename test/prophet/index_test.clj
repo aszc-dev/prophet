@@ -172,3 +172,24 @@
           (let [ids (mapv :id (query/search "Lorem"))]
             (is (< (.indexOf ids (:id ds)) (.indexOf ids (:id concept))))))
         (finally (rm-rf dir) (.delete (io/file db)))))))
+
+(deftest a-word-in-most-nodes-does-not-pick-the-results
+  (let [dir (str (System/getProperty "java.io.tmpdir") "/kb-common-" (System/nanoTime))
+        db  (str dir ".db")
+        put (fn [title text]
+              (let [k (str "r:notes/" (hash title) ".md")]
+                (:node (store/upsert!
+                        {:type :source :title title :status :current :source_key k
+                         :provenance [{:source :git :ref (str "git:r@s:" k)}]
+                         :observations [{:date "" :ref (str "git:r@s:" k) :text text}]}))))]
+    (binding [store/*kb-root* dir
+              query/*db-path* db
+              embed/*disabled* true]
+      (try
+        (let [target (put "Morfologia" "zeta")]
+          (put "Notatki w projekcie" "plan")
+          (put "Plan w toku" "plan")
+          (put "Inne" "plan")
+          (schema/rebuild! db)
+          (is (= (:id target) (:id (first (query/search "zeta w"))))))
+        (finally (rm-rf dir) (.delete (io/file db)))))))

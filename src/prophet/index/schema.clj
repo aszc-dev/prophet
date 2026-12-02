@@ -25,6 +25,7 @@
    "create table aliases (
       alias text not null, node_id text not null, primary key (alias, node_id))"
    "create virtual table nodes_fts using fts5(node_id unindexed, title, body)"
+   "create virtual table nodes_vocab using fts5vocab(nodes_fts, row)"
    (str "create virtual table vec_nodes using vec0(node_id text primary key, embedding float["
         embed/dim "])")])
 

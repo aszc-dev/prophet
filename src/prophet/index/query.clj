@@ -23,24 +23,47 @@
 ;; --- FTS query string ------------------------------------------------------
 
 (defn- fts-tokens
-  "Quoted, escaped tokens of a query (blanks dropped)."
+  "Words of a query (blanks dropped)."
   [query]
-  (->> (str/split (str/trim query) #"\s+")
-       (remove str/blank?)
-       (mapv #(str "\"" (str/replace % "\"" "\"\"") "\""))))
+  (remove str/blank? (str/split (str/trim query) #"\s+")))
+
+(defn- quoted [token] (str "\"" (str/replace token "\"" "\"\"") "\""))
 
 (defn- fts-match
   "FTS5 MATCH expression over all columns: OR of quoted tokens."
-  [query]
-  (str/join " OR " (fts-tokens query)))
+  [tokens]
+  (str/join " OR " (map quoted tokens)))
 
 (defn- title-match
   "FTS5 MATCH expression scoped to the title column: a node whose TITLE carries the
    query terms is high-signal (e.g. an exact entity name), independent of how often
-   the terms appear in bodies. nil when the query has no usable tokens."
-  [query]
-  (when-let [toks (seq (fts-tokens query))]
-    (str "{title} : (" (str/join " OR " toks) ")")))
+   the terms appear in bodies. nil when there are no tokens."
+  [tokens]
+  (when (seq tokens)
+    (str "{title} : (" (str/join " OR " (map quoted tokens)) ")")))
+
+(def ^:dynamic *common-share*
+  "A query word found in more than this share of nodes is dropped from the match:
+   rank fusion would otherwise credit every node it touches (w, i, na, the)."
+  0.25)
+
+(defn- index-term
+  "A token as the FTS5 unicode61 tokenizer stores it: lower case, no diacritics."
+  [token]
+  (-> (java.text.Normalizer/normalize (str/lower-case token) java.text.Normalizer$Form/NFD)
+      (str/replace #"\p{M}" "")))
+
+(defn- doc-count [conn token]
+  (or (:doc (first (q conn "select doc from nodes_vocab where term = ?" (index-term token))))
+      0))
+
+(defn- informative-tokens
+  "Query tokens without those common to most nodes; all tokens if none would remain."
+  [conn query]
+  (let [tokens (fts-tokens query)
+        total  (max 1 (:n (first (q conn "select count(*) as n from nodes_fts"))))
+        kept   (remove #(> (/ (doc-count conn %) (double total)) *common-share*) tokens)]
+    (if (seq kept) kept tokens)))
 
 ;; --- search ----------------------------------------------------------------
 ;;
@@ -207,6 +230,7 @@
   ([query {:keys [limit] :or {limit 10}}]
    (with-db [conn]
      (let [pool      (candidate-pool limit)
+           tokens    (informative-tokens conn query)
            alias-ids (->> (q conn "select node_id from aliases where lower(alias)=lower(?)" query)
                           (mapv :node_id))
            fts-rows  (q conn "select f.node_id as node_id, n.title as title, n.type as type,
@@ -214,8 +238,8 @@
                                      snippet(nodes_fts, 2, '[', ']', ' … ', 12) as snippet
                               from nodes_fts f join nodes n on n.id = f.node_id
                               where nodes_fts match ? order by bm25(nodes_fts) limit ?"
-                        (fts-match query) pool)
-           title-ids (when-let [m (title-match query)]
+                        (fts-match tokens) pool)
+           title-ids (when-let [m (title-match tokens)]
                        (->> (q conn "select node_id from nodes_fts where nodes_fts match ?
                                      order by bm25(nodes_fts) limit ?" m pool)
                             (mapv :node_id)))

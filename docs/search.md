@@ -15,6 +15,7 @@ aarch64 under `resources/native/`; `bb smoke` checks that it loads.
 | `provenance` | node_id, source, ref |
 | `aliases` | alias, node_id |
 | `nodes_fts` | FTS5 over title and body |
+| `nodes_vocab` | FTS5 vocabulary of `nodes_fts`: in how many nodes each word occurs |
 | `vec_nodes` | one 1024-dimensional vector per node, when an embedder is configured |
 
 The indexed body is the node's observations.
@@ -31,7 +32,10 @@ Four lanes each return a ranked list, pooled at `max(40, 4 × limit)`:
 | vector nearest neighbours | 1.5 |
 
 They are fused by Reciprocal Rank Fusion: a node scores the sum of
-`weight / (10 + rank)`. Ties break by id. Query words are joined with OR.
+`weight / (10 + rank)`. Ties break by id. Query words are joined with OR. A word that
+occurs in more than 25% of nodes (`w`, `i`, `na`) is left out, unless every query word
+is that common: fusion counts rank, not score, so such a word would otherwise credit
+every node it touches.
 
 A node with `defined-by` links (a glossary concept) is then moved to just after the
 last of its definers that is in the list, so it never ranks above the nodes it copies

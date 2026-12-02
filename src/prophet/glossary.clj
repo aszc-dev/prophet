@@ -80,8 +80,9 @@
 ;; pipe-tagged morpheme role labels that `flatten-body` folds in from code/data
 ;; dumps — `ROOT_ALLOMORPH` -> ROOT, `em|INST_SG` -> INST, `GEN_DEFAULT` -> GEN.
 ;; Left: not after a letter/digit/`_`/`|`. Right: not before a lowercase (CamelCase
-;; head -> camel lane), digit (truncated `GSM8K` -> GSM), `_`, or `|`.
-(def ^:private acronym-re #"(?<![\p{L}\p{N}_|])\p{Lu}{3,}(?![\p{Ll}\p{N}_|])")
+;; head -> camel lane), digit (truncated `GSM8K` -> GSM), `_`, `|`, or a file
+;; extension (`README.md` -> README).
+(def ^:private acronym-re #"(?<![\p{L}\p{N}_|])\p{Lu}{3,}(?![\p{Ll}\p{N}_|]|\.\p{L})")
 (def ^:private hyphen-re  #"\p{Ll}{2,}(?:-\p{Ll}{2,})+")              ; held-out, reading-comprehension
 
 (defn- strip-code
@@ -92,25 +93,24 @@
   [text]
   (str/replace (or text "") #"`[^`]*`" " "))
 
-(def ^:private stop-acronyms
-  "Common all-caps words the acronym lane would otherwise mint as bogus concepts:
-   English/Polish function & heading words, plus the prose-emphasis and enum/split
-   labels (HIGH/MID/LOW quality tiers, TRAIN/TEST splits, shouted Polish words) that
-   survive the structural boundaries because they appear in real prose, not code.
-   Folded (diacritic-stripped, lower-cased) forms."
-  #{"and" "not" "only" "all" "for" "the" "nie" "tak" "first" "pass" "data" "json"
-    "clean" "contaminated" "czysto" "generatywna" "license" "lineage" "faza" "core"
-    "note" "proxy" "done" "todo" "yes" "raw" "via" "non" "tylko" "oraz" "lub"
-    "also" "dropped" "high" "mid" "low" "train" "test" "readme"
-    "naszym" "otwarty" "prywatny" "prywatnym" "wiedzy"})
+(defn- plain-word-nodes
+  "fold-key -> number of nodes that write the word other than in capitals. A
+   capitals-only word written plainly in more nodes than it is shouted in is
+   emphasis (MOŻNA, PROVENANCE), not an acronym (KLEJ, MMLU)."
+  [nodes]
+  (reduce (fn [counts node]
+            (->> (re-seq #"\p{L}{3,}" (strip-code (scan-text node)))
+                 (remove #(= % (str/upper-case %)))
+                 (map fold)
+                 set
+                 (reduce #(update %1 %2 (fnil inc 0)) counts)))
+          {} nodes))
 
 (defn- surfaces-by-lane
-  "{:camel #{..} :acronym #{..} :hyphen #{..}} jargon tokens in `text` (>= min-len).
-   Acronyms in the stoplist are dropped at the source."
+  "{:camel #{..} :acronym #{..} :hyphen #{..}} jargon tokens in `text` (>= min-len)."
   [text]
   {:camel   (->> (re-seq camel-re text)   (filter #(>= (count %) min-len)) set)
-   :acronym (->> (re-seq acronym-re text) (filter #(>= (count %) min-len))
-                 (remove #(stop-acronyms (fold %))) set)
+   :acronym (->> (re-seq acronym-re text) (filter #(>= (count %) min-len)) set)
    :hyphen  (->> (re-seq hyphen-re text)  (filter #(>= (count %) min-len)) set)})
 
 ;; --- candidate assembly ----------------------------------------------------
@@ -124,7 +124,7 @@
          (filter #(>= (count %) min-len)))))
 
 (defn- collect-vocabulary
-  "fold-key -> {:surfaces {surface count} :tag? :entity? :camel? :acronym? :hyphen?}.
+  "fold-key -> {:surfaces {surface count} :tag? :entity? :camel? :acronym-nodes :hyphen?}.
    The union of every term-like surface seen across the store, before linking. The
    lane flags drive promotion: coined jargon (camel) and named entities/tags pass
    on their own, but hyphenated category-looking terms must also have a defining
@@ -142,7 +142,10 @@
                  (filter #(>= (count (str %)) min-len) (:tags node)))
          (reduce #(add %1 %2 :entity?)  v (entity-surfaces node))
          (reduce #(add %1 %2 :camel?)   v (:camel lane))
-         (reduce #(add %1 %2 :acronym?) v (:acronym lane))
+         (reduce #(-> %1
+                      (update-in [(fold %2) :surfaces %2] (fnil inc 0))
+                      (update-in [(fold %2) :acronym-nodes] (fnil inc 0)))
+                 v (:acronym lane))
          (reduce #(add %1 %2 :hyphen?)  v (:hyphen lane)))))
    {} nodes))
 
@@ -184,6 +187,7 @@
   (let [nodes (remove #(= "concept" (name (:type %))) nodes)
         by-id (into {} (map (juxt :id identity) nodes))
         voc   (collect-vocabulary nodes)
+        plain (plain-word-nodes nodes)
         ;; A concept is grounded by copying the :definition observations of the nodes
         ;; that DEFINE it (their `opis`, produced by the JSON extractor), each kept
         ;; with its own ref. This is deterministic — no LLM (that is the optional
@@ -195,9 +199,11 @@
                        (mapcat (fn [n] (filter #(= :definition (some-> (:kind %) keyword))
                                                (:observations n))))
                        distinct vec))]
-    (for [[fk {:keys [surfaces tag? entity? camel? acronym? hyphen?]}] voc
+    (for [[fk {:keys [surfaces tag? entity? camel? acronym-nodes hyphen?]}] voc
+          :let  [acronym? (> (or acronym-nodes 0) (get plain fk 0))]
+          :when (or tag? entity? camel? acronym? hyphen?)
           :let  [{:keys [defined-by mentions]} (links-for fk entity? nodes)]
-          ;; promotion: tags, named entities, and coined jargon (CamelCase / non-stop
+          ;; promotion: tags, named entities, and coined jargon (CamelCase /
           ;; acronyms) stand on their own; hyphenated terms must also have a defining
           ;; node, which filters structured category labels (eval-pl-core, no-answer).
           :when (and (>= (count mentions) min-uses)

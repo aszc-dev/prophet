@@ -9,7 +9,9 @@ Terms come from:
 - tags,
 - titles and aliases of benchmarks, datasets, models and axes,
 - CamelCase words, acronyms of three or more capitals, and hyphenated words in titles
-  and observations. Text in backticks is ignored, as are common words on a stoplist.
+  and observations. Text in backticks is ignored. A word in capitals counts as an
+  acronym only if more nodes write it in capitals than write it otherwise, so
+  emphasis (`MOŻNA`, `PROVENANCE`) is not an acronym.
 
 A term needs at least three characters and at least two nodes using it. A hyphenated
 word that is not also a tag, entity, CamelCase word or acronym additionally needs a

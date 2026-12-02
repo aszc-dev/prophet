@@ -108,6 +108,20 @@
       (is (not (contains? titles noise))
           (str noise " is a code/snake fragment, not a concept")))))
 
+(deftest a-word-shouted-more-rarely-than-written-plainly-is-not-an-acronym
+  (let [node (fn [id text]
+               {:id id :type :source :title id
+                :provenance [{:source :git :ref (str "git:r@s:" id ".md")}]
+                :observations [{:ref (str "git:r@s:" id ".md#x") :text text}]})
+        titles (set (map :title (glossary/candidates
+                                 [(node "01A" "Wynik KLEJ. To MOŻNA poprawić. Zob. README.md.")
+                                  (node "01B" "Ewaluacja na KLEJ; można też inaczej. README.md")
+                                  (node "01C" "Tego nie można pominąć.")])))]
+    (is (contains? titles "KLEJ"))
+    (is (not (contains? titles "MOŻNA")))
+    (testing "a file name is not an acronym"
+      (is (not (contains? titles "README"))))))
+
 ;; --- prune orphaned concepts -----------------------------------------------
 
 (deftest build-prunes-orphaned-concepts

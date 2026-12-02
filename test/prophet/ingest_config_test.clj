@@ -74,3 +74,13 @@
                       :observations
                       (filter #(= "result" (name (:kind %))))
                       count)))))))
+
+(deftest benchmark-repo-docs-are-knowledge-but-the-product-ui-is-not
+  (let [rules (:kind-rules (ingest/load-config "benchmarks-fabryka-ai"))]
+    (is (= :doc (repo/classify rules "README.md")))
+    (is (= :doc (repo/classify rules "research/benchmarks/ifeval/README.md")))
+    (is (= :doc (repo/classify rules "benchmarks/docs/methodology.md")))
+    (is (nil? (repo/classify rules "frontend-beta/docs/architecture.md")))
+    (is (nil? (repo/classify rules "AGENTS.md")))
+    (testing "per-study recipes wait until ranking can tell them from the benchmark"
+      (is (nil? (repo/classify rules "research/studies/2026-10-lm-eval-benchmarks/benchmarks/piqa/RECIPE.md"))))))

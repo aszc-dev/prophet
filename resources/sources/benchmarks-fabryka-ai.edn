@@ -5,7 +5,14 @@
  :shortname "benchmarks-fabryka-ai"
 
  :kind-rules
- [["benchmarks/results/results.jsonl" :records]]
+ [["benchmarks/results/results.jsonl" :records]
+  ["README.md"                        :doc]
+  ["benchmarks/**/*.md"               :doc]
+  ["research/*.md"                    :doc]
+  ["research/benchmarks/**/*.md"      :doc]
+  ["research/common/**/*.md"          :doc]
+  ["research/results/*.md"            :doc]
+  ["research/slayer-1b/**/*.md"       :doc]]
 
  :records-specs
  {"benchmarks/results/results.jsonl"
